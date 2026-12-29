@@ -1,0 +1,2184 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NARA • Laporan Perjalanan Dinas</title>
+  
+  <!-- Google Fonts: Plus Jakarta Sans & Space Mono -->
+
+
+
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="vendor/tailwind.js"></script>
+  
+  <!-- Lucide Icons CDN -->
+  <script src="vendor/lucide.min.js"></script>
+  
+  <!-- PDF.js CDN (v3.11.174 stable) -->
+  <script src="vendor/pdf.min.js"></script>
+  
+  <!-- Mammoth.js CDN for DOCX Basic Preview -->
+  <script src="vendor/mammoth.browser.min.js"></script>
+
+  <!-- SheetJS (xlsx) CDN for Employee Database Excel/CSV Import -->
+  <script src="vendor/xlsx.full.min.js"></script>
+
+  <!-- Tesseract.js CDN for OCR Fallback on Scanned SPT PDFs -->
+  <script src="vendor/tesseract.min.js"></script>
+
+  <script>
+    if (window.tailwind) tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            ivory: '#FDFCF8',
+            warmbg: '#F3F1EA',
+            ink: '#242424',
+            mustard: '#F9BF45',
+            sage: '#BDD9CF',
+            mutedblue: '#8FA9CC',
+            softpink: '#EF97B0',
+            lavender: '#D2C6E8',
+          },
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            mono: ['"Space Mono"', 'monospace'],
+          },
+          boxShadow: {
+            'nb': '3px 3px 0px #242424',
+            'nb-sm': '2px 2px 0px #242424',
+            'nb-lg': '5px 5px 0px #242424',
+          }
+        }
+      }
+    }
+  </script>
+
+  <script src="vendor/jszip.min.js"></script>
+  <style>
+    :root {
+      --ivory: #FDFCF8;
+      --warmbg: #F3F1EA;
+      --ink: #242424;
+      --mustard: #F9BF45;
+      --sage: #BDD9CF;
+      --mutedblue: #8FA9CC;
+      --softpink: #EF97B0;
+      --lavender: #D2C6E8;
+    }
+
+    body {
+      background-color: var(--warmbg);
+      color: var(--ink);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* Soft Neo-Brutalism Utilities */
+    .nb-border {
+      border: 1.5px solid #242424;
+    }
+    .nb-card {
+      background-color: #FFFFFF;
+      border: 1.5px solid #242424;
+      box-shadow: 3px 3px 0px #242424;
+      border-radius: 12px;
+    }
+    .nb-card-ivory {
+      background-color: #FDFCF8;
+      border: 1.5px solid #242424;
+      box-shadow: 3px 3px 0px #242424;
+      border-radius: 12px;
+    }
+    .nb-btn {
+      border: 1.5px solid #242424;
+      box-shadow: 2px 2px 0px #242424;
+      border-radius: 9px;
+      transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.15s ease;
+      cursor: pointer;
+    }
+    .nb-btn:hover:not(:disabled) {
+      transform: translate(-1px, -1px);
+      box-shadow: 3px 3px 0px #242424;
+    }
+    .nb-btn:active:not(:disabled) {
+      transform: translate(1px, 1px);
+      box-shadow: 1px 1px 0px #242424;
+    }
+    .nb-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+    .nb-input {
+      background-color: #FFFFFF;
+      border: 1.5px solid #242424;
+      border-radius: 8px;
+      padding: 0.5rem 0.75rem;
+      font-size: 0.875rem;
+      transition: box-shadow 0.15s ease;
+    }
+    .nb-input:focus {
+      outline: none;
+      box-shadow: 2px 2px 0px #242424;
+      background-color: #FDFCF8;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F3F1EA;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #242424;
+      border-radius: 4px;
+    }
+
+    /* Mammoth DOCX Preview Styling */
+    .docx-render-area {
+      font-family: 'Times New Roman', Times, serif;
+      color: #111;
+      line-height: 1.5;
+    }
+    .docx-render-area p {
+      margin-bottom: 0.65rem;
+    }
+    .docx-render-area table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 0.75rem 0;
+    }
+    .docx-render-area td, .docx-render-area th {
+      border: 1px solid #333;
+      padding: 6px 8px;
+      font-size: 0.9rem;
+    }
+    .docx-render-area h1, .docx-render-area h2, .docx-render-area h3 {
+      font-weight: bold;
+      margin-top: 0.75rem;
+      margin-bottom: 0.4rem;
+    }
+
+    /* Fullscreen Preview Mode */
+    .preview-fullscreen {
+      position: fixed !important;
+      inset: 0 !important;
+      z-index: 60 !important;
+      width: 100vw !important;
+      height: 100vh !important;
+      max-height: 100vh !important;
+      border-radius: 0 !important;
+      margin: 0 !important;
+    }
+
+    /* Interactive Horizontal Progress Stepper */
+    .stepper-circle {
+      width: 34px;
+      height: 34px;
+      border-radius: 9999px;
+      border: 1.5px solid #242424;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Space Mono', monospace;
+      font-weight: 700;
+      font-size: 0.75rem;
+      transition: all 0.2s ease;
+      flex-shrink: 0;
+    }
+    .stepper-circle-active {
+      background-color: #F9BF45;
+      box-shadow: 2px 2px 0px #242424;
+      transform: translate(-1px, -1px);
+    }
+    .stepper-circle-completed {
+      background-color: #BDD9CF;
+      box-shadow: 2px 2px 0px #242424;
+    }
+    .stepper-circle-pending {
+      background-color: #F3F1EA;
+      color: rgba(36, 36, 36, 0.7);
+    }
+    .stepper-connector {
+      height: 3px;
+      flex: 1;
+      border-radius: 2px;
+      transition: background-color 0.25s ease;
+    }
+    /* Live Report HTML Preview Styling (Master Word Visual Representation) */
+    .live-report-sheet {
+      font-family: Arial, Helvetica, sans-serif;
+      color: #000000;
+      font-size: 11pt;
+      line-height: 1.45;
+      background-color: #FFFFFF;
+      box-sizing: border-box;
+    }
+    .live-report-title {
+      text-align: center;
+      font-weight: 700;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      letter-spacing: 0.3px;
+      margin-bottom: 18px;
+      font-size: 14pt;
+    }
+    .live-report-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    .live-report-table td {
+      vertical-align: top;
+      padding: 3px 0;
+    }
+    .live-report-narrative p {
+      text-align: justify;
+      text-indent: 1.25cm;
+      margin-top: 0;
+      margin-bottom: 8pt;
+      line-height: 1.5;
+    }
+    .live-report-placeholder-hint {
+      color: #6B7280;
+      background-color: #F3F1EA;
+      border: 1px dashed #242424;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-family: 'Space Mono', monospace;
+      font-size: 9pt;
+    }
+
+    .live-report-narrative p { line-height: 2; margin-bottom: 0; }
+    .live-report-sheet { overflow-wrap: anywhere; flex-shrink: 0; }
+    #liveReportFrame { flex-shrink: 0; position: relative; }
+    #liveReportWrapper { transform-origin: top left; }
+  </style>
+<style>#goTrip{display:inline-flex;align-items:center;gap:6px;position:relative}#goTrip img{width:22px;height:22px}#pullTrip[hidden]{display:none!important}#pullTrip{font-size:12px!important}#goTrip.remind:after{content:"";position:absolute;right:-4px;top:-4px;width:13px;height:13px;border:2px solid white;border-radius:50%;background:#e32239} @media(prefers-reduced-motion:no-preference){#goTrip.remind{animation:pulseTrip 1.65s infinite}@keyframes pulseTrip{50%{box-shadow:0 0 0 6px #ffdf6288}}}#bar{flex-wrap:wrap}#bar #goTrip,#bar #pullTrip{padding:8px 10px}@media(max-width:1160px){#bar>span{display:none}}</style><link rel="stylesheet" href="theme.css"><link rel="icon" href="nara.svg"></head>
+<body class="min-h-screen flex flex-col text-ink antialiased selection:bg-mustard selection:text-ink">
+
+  <!-- LIBRARY WARNING BANNER (Hidden unless CDN fails) -->
+  <div id="libWarningBanner" class="hidden bg-softpink border-b-2 border-ink px-4 py-2 text-xs font-mono flex items-center justify-between">
+    <div class="flex items-center gap-2">
+      <span class="font-bold">[PERINGATAN SISTEM]</span>
+      <span id="libWarningText">Beberapa pustaka eksternal gagal dimuat. Aplikasi tetap berjalan dalam mode aman.</span>
+    </div>
+    <button onclick="document.getElementById('libWarningBanner').classList.add('hidden')" class="underline font-bold">Tutup</button>
+  </div>
+
+  <!-- STICKY APPLICATION HEADER -->
+<div id="head"><img width="48" src="nara.svg" alt=""><b>NARA</b><span>Laporan Perjalanan Dinas</span>
+<button id="resetN" title="Reset sesi" onclick="AppController.confirmResetSession()"><i data-lucide="rotate-ccw"></i></button>
+<button id="options" title="Pengaturan" onclick="SettingsController.openModal()"><i data-lucide="settings"></i></button><button id="pullTrip" hidden>SPT terakhir</button><button id="goTrip"><img src="vayo.svg" alt="">VAYO</button>
+<button onclick="WordExporter.download()">Word</button><button onclick="PdfExporter.action(false)">Unduh PDF</button><button id="nprint">Cetak</button></div><header class="sticky top-0 z-40 bg-ivory border-b-[1.5px] border-ink shadow-nb-sm">
+    <!-- Top Identity & Action Bar -->
+    <div class="max-w-[1600px] mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <!-- Left: Institutional Branding -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 sm:w-11 sm:h-11 bg-mutedblue nb-border shadow-nb-sm rounded-[10px] flex items-center justify-center shrink-0">
+          <i data-lucide="file-text" class="w-5 h-5 sm:w-6 sm:h-6 text-ink stroke-[2.2]"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-1.5 text-[10px] sm:text-[11px] font-mono font-bold tracking-tight uppercase text-ink/80">
+            <span>SETDA PROVINSI JAWA TENGAH</span>
+            <span>•</span>
+            <span>BIRO PEREKONOMIAN</span>
+            <span class="bg-ink text-ivory px-1.5 py-0.5 rounded text-[9px]">OFFICE TOOLKIT / MODUL 04</span>
+          </div>
+          <h1 class="text-sm sm:text-lg font-extrabold tracking-tight text-ink truncate">
+            GENERATOR LAPORAN PELAKSANAAN TUGAS
+          </h1>
+        </div>
+      </div>
+
+      <!-- Right: Status & Controls -->
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- Master Status Badge -->
+        <div id="headerMasterBadge" class="hidden md:flex items-center gap-1.5 px-2.5 py-1.5 rounded-[8px] nb-border bg-warmbg text-xs font-mono">
+          <span id="headerMasterDot" class="w-2 h-2 rounded-full bg-softpink border border-ink"></span>
+          <span id="headerMasterLabel" class="font-bold">Master A4/F4: Belum Dimuat</span>
+        </div>
+
+        <button id="btnHeaderRefreshPreview" onclick="AppController.refreshPreview()" title="Muat Ulang Preview" class="nb-btn bg-white px-2.5 py-1.5 text-xs font-bold flex items-center gap-1.5">
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Refresh Preview</span>
+        </button>
+
+        <button id="btnHeaderResetSession" onclick="AppController.confirmResetSession()" title="Reset Sesi Laporan Aktif" class="nb-btn bg-warmbg px-2.5 py-1.5 text-xs font-bold flex items-center gap-1.5">
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Reset Sesi</span>
+        </button>
+
+        <button id="btnHeaderSettings" onclick="SettingsController.openModal()" class="nb-btn bg-lavender px-3 py-1.5 text-xs font-extrabold flex items-center gap-1.5">
+          <i data-lucide="settings" class="w-3.5 h-3.5"></i>
+          <span>Settings</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- System Readiness Bar -->
+    <div class="bg-warmbg border-t-[1.5px] border-ink px-3 sm:px-6 py-1.5">
+      <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[11px] font-mono">
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <span class="inline-flex items-center gap-1.5 font-bold bg-ink text-ivory px-2 py-0.5 rounded">
+            <i data-lucide="cpu" class="w-3 h-3 text-mustard"></i> LAPERDIN • GITHUB V1
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="text-ink/70">Master DOCX:</span>
+            <strong id="readinessMasterStatus" class="text-ink">KOSONG</strong>
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="text-ink/70">DB Pegawai:</span>
+            <strong id="readinessDbStatus" class="text-ink">0 PEGAWAI</strong>
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="text-ink/70">IndexedDB:</span>
+            <strong id="readinessStorageStatus" class="text-ink">MEMERIKSA...</strong>
+          </span>
+        </div>
+        <div class="flex items-center gap-2 ml-auto">
+          <i data-lucide="clock" class="w-3.5 h-3.5"></i>
+          <span id="wibClock" class="font-bold">--:--:-- WIB</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- INTERACTIVE PROGRESS STEPPER & REPORT GENERATION PROGRESS -->
+  <nav aria-label="Tahapan Pembuatan Laporan" class="max-w-[1600px] w-full mx-auto px-3 sm:px-6 pt-3 pb-2">
+    <div class="nb-card bg-ivory px-3.5 py-2.5 sm:px-5 sm:py-3">
+      
+      <!-- Top Progress Indicator Bar -->
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+        <div class="flex items-center gap-2">
+          <span class="text-[10px] sm:text-[11px] font-mono font-extrabold tracking-wide uppercase text-ink">
+            REPORT GENERATION PROGRESS
+          </span>
+          <span id="progressCompletedCount" class="text-[10px] font-mono bg-warmbg px-1.5 py-0.5 rounded nb-border font-bold">
+            0 / 5 TAHAP SELESAI
+          </span>
+        </div>
+        <div class="flex items-center gap-2.5 flex-1 sm:flex-initial sm:w-64 md:w-80">
+          <div class="flex-1 h-2.5 bg-warmbg nb-border rounded-full overflow-hidden">
+            <div id="overallProgressBar" class="h-full bg-sage transition-all duration-300 ease-out" style="width: 0%;"></div>
+          </div>
+          <span id="overallProgressPercent" class="text-xs font-mono font-extrabold min-w-[38px] text-right">0%</span>
+        </div>
+      </div>
+
+      <!-- 5-Step Horizontal Interactive Stepper -->
+      <div class="overflow-x-auto pb-1">
+        <div class="min-w-[640px] flex items-start justify-between gap-1">
+          
+          <!-- STEP 01 -->
+          <button type="button" id="stepperBtn1" onclick="AppController.setStep(1)" class="group flex-1 flex flex-col items-center text-center focus:outline-none cursor-pointer">
+            <div class="w-full flex items-center">
+              <div class="flex-1 h-[3px] bg-transparent"></div>
+              <div id="stepperCircle1" class="stepper-circle stepper-circle-active">01</div>
+              <div id="stepperLine1" class="stepper-connector bg-ink/20"></div>
+            </div>
+            <div class="mt-1.5 px-1">
+              <div class="text-[11px] font-extrabold leading-tight group-hover:underline">01 — Upload SPT</div>
+              <div id="stepperStatus1" class="text-[10px] font-mono font-bold text-ink mt-0.5">Sedang Dikerjakan</div>
+            </div>
+          </button>
+
+          <!-- STEP 02 -->
+          <button type="button" id="stepperBtn2" onclick="AppController.setStep(2)" class="group flex-1 flex flex-col items-center text-center focus:outline-none cursor-pointer">
+            <div class="w-full flex items-center">
+              <div id="stepperLineLeft2" class="stepper-connector bg-ink/20"></div>
+              <div id="stepperCircle2" class="stepper-circle stepper-circle-pending">02</div>
+              <div id="stepperLine2" class="stepper-connector bg-ink/20"></div>
+            </div>
+            <div class="mt-1.5 px-1">
+              <div class="text-[11px] font-extrabold leading-tight group-hover:underline">02 — Isi Laporan</div>
+              <div id="stepperStatus2" class="text-[10px] font-mono text-ink/65 mt-0.5">Belum Dikerjakan</div>
+            </div>
+          </button>
+
+          <!-- STEP 03 -->
+          <button type="button" id="stepperBtn3" onclick="AppController.setStep(3)" class="group flex-1 flex flex-col items-center text-center focus:outline-none cursor-pointer">
+            <div class="w-full flex items-center">
+              <div id="stepperLineLeft3" class="stepper-connector bg-ink/20"></div>
+              <div id="stepperCircle3" class="stepper-circle stepper-circle-pending">03</div>
+              <div id="stepperLine3" class="stepper-connector bg-ink/20"></div>
+            </div>
+            <div class="mt-1.5 px-1">
+              <div class="text-[11px] font-extrabold leading-tight group-hover:underline">03 — Dokumentasi</div>
+              <div id="stepperStatus3" class="text-[10px] font-mono text-ink/65 mt-0.5">Belum Dikerjakan</div>
+            </div>
+          </button>
+
+          <!-- STEP 04 -->
+          <button type="button" id="stepperBtn4" onclick="AppController.setStep(4)" class="group flex-1 flex flex-col items-center text-center focus:outline-none cursor-pointer">
+            <div class="w-full flex items-center">
+              <div id="stepperLineLeft4" class="stepper-connector bg-ink/20"></div>
+              <div id="stepperCircle4" class="stepper-circle stepper-circle-pending">04</div>
+              <div id="stepperLine4" class="stepper-connector bg-ink/20"></div>
+            </div>
+            <div class="mt-1.5 px-1">
+              <div class="text-[11px] font-extrabold leading-tight group-hover:underline">04 — Finalisasi</div>
+              <div id="stepperStatus4" class="text-[10px] font-mono text-ink/65 mt-0.5">Belum Dikerjakan</div>
+            </div>
+          </button>
+
+          <!-- STEP 05 -->
+          <button type="button" id="stepperBtn5" onclick="AppController.setStep(5)" class="group flex-1 flex flex-col items-center text-center focus:outline-none cursor-pointer">
+            <div class="w-full flex items-center">
+              <div id="stepperLineLeft5" class="stepper-connector bg-ink/20"></div>
+              <div id="stepperCircle5" class="stepper-circle stepper-circle-pending">05</div>
+              <div class="flex-1 h-[3px] bg-transparent"></div>
+            </div>
+            <div class="mt-1.5 px-1">
+              <div class="text-[11px] font-extrabold leading-tight group-hover:underline">05 — Finish</div>
+              <div id="stepperStatus5" class="text-[10px] font-mono text-ink/65 mt-0.5">Belum Dikerjakan</div>
+            </div>
+          </button>
+
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- MAIN WORKSPACE (DESKTOP: ~42% LEFT FORM / ~58% RIGHT STICKY PREVIEW) -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto px-3 sm:px-6 pb-8 pt-2">
+    <div class="flex flex-col lg:flex-row items-start gap-4 sm:gap-5">
+
+      <!-- LEFT PANEL: INTERACTIVE FORM & STEP CONTENT (~42%) -->
+      <section class="w-full lg:w-[42%] flex flex-col gap-4 min-w-0">
+
+        <!-- ========================================================= -->
+        <!-- STEP 01: PILIH FORMAT KERTAS, UPLOAD & EKSTRAKSI SPT      -->
+        <!-- ========================================================= -->
+        <div id="sections"><button onclick="AppController.setStep(1)">01 · Penugasan</button><button onclick="AppController.setStep(2)">02 · Hasil</button><button onclick="AppController.setStep(3)">03 · Dokumentasi</button></div><div id="panelStep1" class="flex flex-col gap-4">
+
+          <!-- Paper Format Selection Card (Top of Step 01) -->
+          <div class="nb-card p-4">
+            <div class="flex items-center justify-between gap-2 pb-2.5 mb-3 border-b-[1.5px] border-ink">
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded bg-sage nb-border text-[10px] font-mono font-extrabold">FORMAT KERTAS</span>
+                <h2 class="text-xs sm:text-sm font-extrabold">Ukuran Halaman Laporan</h2>
+              </div>
+              <span class="text-[10px] font-mono text-ink/70">PORTRAIT</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <!-- A4 Portrait Card -->
+              <button type="button" id="paperCardA4" onclick="AppController.selectPaperFormat('A4')" class="nb-btn bg-sage p-3 text-left flex flex-col justify-between gap-2">
+                <div class="flex items-start justify-between gap-2 w-full">
+                  <div>
+                    <div class="text-xs sm:text-sm font-extrabold">A4 Portrait</div>
+                    <div class="text-[11px] font-mono text-ink/75">210 × 297 mm</div>
+                  </div>
+                  <span id="paperRadioIconA4" class="w-5 h-5 rounded-full nb-border bg-white flex items-center justify-center shrink-0">
+                    <i data-lucide="check" class="w-3 h-3 stroke-[3]"></i>
+                  </span>
+                </div>
+                <div class="flex items-center justify-between w-full pt-1.5 border-t border-ink/20 text-[10px] font-mono">
+                  <span class="text-ink/70">Master:</span>
+                  <span id="paperCardStatusA4" class="font-bold px-1.5 py-0.5 rounded nb-border bg-warmbg text-ink/75">Belum Diimpor</span>
+                </div>
+              </button>
+
+              <!-- F4 Portrait Card -->
+              <button type="button" id="paperCardF4" onclick="AppController.selectPaperFormat('F4')" class="nb-btn bg-ivory p-3 text-left flex flex-col justify-between gap-2">
+                <div class="flex items-start justify-between gap-2 w-full">
+                  <div>
+                    <div class="text-xs sm:text-sm font-extrabold">F4 Portrait</div>
+                    <div class="text-[11px] font-mono text-ink/75">215.9 × 330.2 mm</div>
+                  </div>
+                  <span id="paperRadioIconF4" class="w-5 h-5 rounded-full nb-border bg-white flex items-center justify-center shrink-0">
+                    <i data-lucide="check" class="w-3 h-3 hidden stroke-[3]"></i>
+                  </span>
+                </div>
+                <div class="flex items-center justify-between w-full pt-1.5 border-t border-ink/20 text-[10px] font-mono">
+                  <span class="text-ink/70">Master:</span>
+                  <span id="paperCardStatusF4" class="font-bold px-1.5 py-0.5 rounded nb-border bg-warmbg text-ink/75">Belum Diimpor</span>
+                </div>
+              </button>
+            </div>
+          </div>
+
+          <!-- Upload SPT PDF Card -->
+          <div class="nb-card p-4 sm:p-5">
+            <div class="flex items-center justify-between gap-2 pb-3 mb-4 border-b-[1.5px] border-ink">
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded bg-mutedblue nb-border text-xs font-mono font-bold">STEP 01</span>
+                <h2 class="text-base font-extrabold">Upload Dokumen SPT (PDF)</h2>
+              </div>
+              <span class="text-[10px] font-mono bg-warmbg px-2 py-0.5 rounded nb-border">PDF.JS + OCR</span>
+            </div>
+
+            <input type="file" id="sptFileInput" accept="application/pdf,.pdf" class="hidden">
+
+            <!-- Drag & Drop Zone -->
+            <div id="sptDropZone" onclick="document.getElementById('sptFileInput').click()" class="border-2 border-dashed border-ink rounded-[12px] bg-ivory hover:bg-mutedblue/15 transition-colors p-5 text-center cursor-pointer">
+              <div class="w-11 h-11 mx-auto mb-2.5 rounded-[10px] bg-mutedblue nb-border shadow-nb-sm flex items-center justify-center">
+                <i data-lucide="file-up" class="w-5 h-5 text-ink"></i>
+              </div>
+              <p class="text-xs sm:text-sm font-extrabold mb-1">Seret & Lepas File SPT PDF di Sini</p>
+              <p class="text-[11px] text-ink/70 mb-3">Mendukung SPT 1 halaman, multi-halaman, tanda tangan elektronik SRIKANDI, maupun hasil scan.</p>
+              <button type="button" onclick="event.stopPropagation(); document.getElementById('sptFileInput').click()" class="nb-btn bg-mutedblue px-4 py-1.5 text-xs font-extrabold inline-flex items-center gap-1.5">
+                <i data-lucide="folder-open" class="w-3.5 h-3.5"></i> Pilih File PDF SPT
+              </button>
+            </div>
+
+            <!-- Extraction Progress Indicator -->
+            <div id="sptProgressWrap" class="hidden mt-3 p-3 rounded-[9px] bg-ivory nb-border space-y-1.5">
+              <div class="flex items-center justify-between text-[11px] font-mono font-bold">
+                <span id="sptProgressLabel">Memproses dokumen PDF...</span>
+                <span id="sptProgressPercent">0%</span>
+              </div>
+              <div class="w-full h-2.5 bg-warmbg nb-border rounded-full overflow-hidden">
+                <div id="sptProgressBar" class="h-full bg-mustard transition-all duration-200" style="width: 0%;"></div>
+              </div>
+            </div>
+
+            <!-- Loaded SPT File Info Card -->
+            <div id="sptFileInfoCard" class="hidden mt-3 p-3 rounded-[10px] bg-ivory nb-border space-y-2.5">
+              <div class="flex items-start justify-between gap-2.5">
+                <div class="flex items-start gap-2.5 min-w-0">
+                  <div class="w-9 h-9 rounded-[8px] bg-sage nb-border flex items-center justify-center shrink-0">
+                    <i data-lucide="file-check-2" class="w-4 h-4"></i>
+                  </div>
+                  <div class="min-w-0">
+                    <span class="text-[10px] font-mono font-bold bg-sage px-1.5 py-0.5 rounded nb-border">DOKUMEN SPT DIMUAT</span>
+                    <div id="sptFileName" class="text-xs sm:text-sm font-extrabold truncate mt-1">SPT.pdf</div>
+                    <div id="sptFileMeta" class="text-[11px] font-mono text-ink/75">Ukuran: 0 KB • Jumlah Halaman: 1</div>
+                  </div>
+                </div>
+              </div>
+              <div class="flex flex-wrap gap-2 pt-1 border-t border-ink/15">
+                <button type="button" onclick="document.getElementById('sptFileInput').click()" class="nb-btn bg-white px-3 py-1 text-xs font-bold inline-flex items-center gap-1.5">
+                  <i data-lucide="repeat" class="w-3.5 h-3.5"></i> Ganti File
+                </button>
+                <button type="button" onclick="AppController.removeSptFile()" class="nb-btn bg-softpink/70 px-3 py-1 text-xs font-bold inline-flex items-center gap-1.5">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Hapus File
+                </button>
+              </div>
+            </div>
+
+            <!-- Phase 02 Extraction Engine Info & Manual Mode Trigger -->
+            <div class="mt-4 p-3 rounded-[9px] bg-warmbg nb-border text-xs flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-start gap-2">
+                <i data-lucide="scan-text" class="w-4 h-4 shrink-0 mt-0.5"></i>
+                <div>
+                  <span class="font-bold">SPT resmi</span> Mendukung PDF native berbasis posisi koordinat & fallback OCR otomatis untuk dokumen scan/SRIKANDI.
+                </div>
+              </div>
+              <button type="button" onclick="AppController.enableManualExtractionMode()" class="nb-btn bg-white px-2.5 py-1 text-[11px] font-bold inline-flex items-center gap-1 shrink-0">
+                <i data-lucide="edit-3" class="w-3 h-3"></i> Mode Input Manual
+              </button>
+            </div>
+          </div>
+
+          <!-- ========================================================= -->
+          <!-- STEP 01: HASIL AUTO EXTRACTION & VERIFICATION CARD        -->
+          <!-- ========================================================= -->
+          <div id="sptExtractionResultCard" class="hidden nb-card p-4 sm:p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b-[1.5px] border-ink">
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded bg-mustard nb-border text-xs font-mono font-extrabold">HASIL EKSTRAKSI SPT</span>
+                <span id="extOverallBadge" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded nb-border bg-mustard/60">PERLU DIPERIKSA</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button type="button" onclick="AppController.requestReExtractSpt()" class="nb-btn bg-white px-2.5 py-1 text-[11px] font-bold inline-flex items-center gap-1">
+                  <i data-lucide="refresh-cw" class="w-3 h-3"></i> Ekstraksi Ulang
+                </button>
+                <button type="button" onclick="AppController.openRawSptTextModal()" class="nb-btn bg-mutedblue px-2.5 py-1 text-[11px] font-bold inline-flex items-center gap-1">
+                  <i data-lucide="file-code" class="w-3 h-3"></i> Lihat Teks SPT
+                </button>
+              </div>
+            </div>
+
+            <!-- Metadata SPT Banner (Nomor, Tgl Terbit, Jenis) -->
+            <div class="p-2.5 rounded-[9px] bg-ivory nb-border text-[11px] font-mono flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span class="text-ink/65">Tgl Penerbitan SPT:</span>
+                <strong id="extIssuedDateLabel">-</strong>
+                <span class="mx-1.5">•</span>
+                <span class="text-ink/65">Jenis:</span>
+                <strong id="extSptTypeLabel">SPT Perjalanan Dinas</strong>
+              </div>
+              <span id="extMethodBadge" class="px-1.5 py-0.5 rounded bg-warmbg nb-border text-[10px]">NATIVE PDF</span>
+            </div>
+
+            <!-- Kelompok I: I. DASAR (Nomor SPT) -->
+            <div class="p-3 rounded-[10px] bg-ivory nb-border space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <label class="text-xs font-extrabold flex items-center gap-1.5">
+                  <span class="px-1.5 py-0.5 rounded bg-mutedblue nb-border font-mono text-[10px]">I. DASAR</span>
+                  Nomor SPT
+                </label>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" id="btnJumpPageDasar" onclick="AppController.jumpToSourcePage('dasar')" class="hidden nb-btn bg-white px-2 py-0.5 text-[10px] font-mono font-bold">
+                    Hal. 1
+                  </button>
+                  <span id="extStatusDasar" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded nb-border bg-warmbg">Belum Ditemukan</span>
+                </div>
+              </div>
+              <input type="text" id="extInputDasar" oninput="AppController.handleExtFieldEdit('dasar', this.value)" placeholder="Contoh: 500.1/2123/2026" class="nb-input w-full font-mono text-xs">
+            </div>
+
+            <!-- Kelompok II: II. TUJUAN -->
+            <div class="p-3 rounded-[10px] bg-ivory nb-border space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <label class="text-xs font-extrabold flex items-center gap-1.5">
+                  <span class="px-1.5 py-0.5 rounded bg-lavender nb-border font-mono text-[10px]">II. TUJUAN</span>
+                  Kabupaten / Kota / Lokasi Tujuan
+                </label>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" id="btnJumpPageTujuan" onclick="AppController.jumpToSourcePage('tujuan')" class="hidden nb-btn bg-white px-2 py-0.5 text-[10px] font-mono font-bold">
+                    Hal. 1
+                  </button>
+                  <span id="extStatusTujuan" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded nb-border bg-warmbg">Belum Ditemukan</span>
+                </div>
+              </div>
+              <input type="text" id="extInputTujuan" oninput="AppController.handleExtFieldEdit('tujuan', this.value)" placeholder="Contoh: Kabupaten Cilacap / Kota Surakarta" class="nb-input w-full text-xs">
+            </div>
+
+            <!-- Kelompok III: III. WAKTU -->
+            <div class="p-3 rounded-[10px] bg-ivory nb-border space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <label class="text-xs font-extrabold flex items-center gap-1.5">
+                  <span class="px-1.5 py-0.5 rounded bg-lavender nb-border font-mono text-[10px]">III. WAKTU</span>
+                  Tanggal Pelaksanaan Perjalanan Dinas
+                </label>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" id="btnJumpPageWaktu" onclick="AppController.jumpToSourcePage('waktu')" class="hidden nb-btn bg-white px-2 py-0.5 text-[10px] font-mono font-bold">
+                    Hal. 1
+                  </button>
+                  <span id="extStatusWaktu" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded nb-border bg-warmbg">Belum Ditemukan</span>
+                </div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div>
+                  <span class="text-[10px] font-mono text-ink/70 block mb-0.5">Tanggal Mulai</span>
+                  <input type="date" id="extInputTanggalMulai" onchange="AppController.handleExtDateChange()" class="nb-input w-full font-mono text-xs">
+                </div>
+                <div>
+                  <span class="text-[10px] font-mono text-ink/70 block mb-0.5">Tanggal Selesai</span>
+                  <input type="date" id="extInputTanggalSelesai" onchange="AppController.handleExtDateChange()" class="nb-input w-full font-mono text-xs">
+                </div>
+              </div>
+              <div>
+                <span class="text-[10px] font-mono text-ink/70 block mb-0.5">Format Waktu Laporan (Otomatis / Dapat Diedit)</span>
+                <input type="text" id="extInputWaktuFormatted" oninput="AppController.handleExtFieldEdit('waktu', this.value)" placeholder="Contoh: 19 s/d 20 November 2026" class="nb-input w-full text-xs font-bold">
+              </div>
+            </div>
+
+            <!-- Kelompok IV: IV. MAKSUD PERJALANAN -->
+            <div class="p-3 rounded-[10px] bg-ivory nb-border space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <label class="text-xs font-extrabold flex items-center gap-1.5">
+                  <span class="px-1.5 py-0.5 rounded bg-softpink nb-border font-mono text-[10px]">IV. MAKSUD PERJALANAN</span>
+                  Uraian Penugasan Utama
+                </label>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" id="btnJumpPageMaksud" onclick="AppController.jumpToSourcePage('maksud')" class="hidden nb-btn bg-white px-2 py-0.5 text-[10px] font-mono font-bold">
+                    Hal. 1
+                  </button>
+                  <span id="extStatusMaksud" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded nb-border bg-warmbg">Belum Ditemukan</span>
+                </div>
+              </div>
+              <textarea id="extInputMaksud" rows="3" oninput="AppController.handleExtFieldEdit('maksudPerjalanan', this.value)" placeholder="Uraian kegiatan utama dari bagian Untuk pada SPT..." class="nb-input w-full text-xs"></textarea>
+            </div>
+
+            <!-- Kelompok V: V. PELAKSANA -->
+            <div class="p-3 rounded-[10px] bg-ivory nb-border space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <label class="text-xs font-extrabold flex items-center gap-1.5">
+                  <span class="px-1.5 py-0.5 rounded bg-sage nb-border font-mono text-[10px]">V. PELAKSANA</span>
+                  Daftar Pelaksana Tugas (<span id="extExecutorTotalBadge">0</span> Orang)
+                </label>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" id="btnJumpPagePelaksana" onclick="AppController.jumpToSourcePage('pelaksana')" class="hidden nb-btn bg-white px-2 py-0.5 text-[10px] font-mono font-bold">
+                    Hal. 1
+                  </button>
+                  <span id="extStatusPelaksana" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded nb-border bg-warmbg">Belum Ditemukan</span>
+                </div>
+              </div>
+
+              <div id="extExecutorsListContainer" class="space-y-2">
+                <!-- Dynamic Executor Cards Rendered Here -->
+              </div>
+
+              <button type="button" onclick="AppController.addExtractedExecutor()" class="nb-btn bg-white px-3 py-1.5 text-xs font-bold inline-flex items-center gap-1.5">
+                <i data-lucide="user-plus" class="w-3.5 h-3.5"></i> Tambah Pelaksana
+              </button>
+            </div>
+
+            <!-- Collapsible Extraction Debug Panel (Closed by Default) -->
+            <details class="nb-border rounded-[9px] bg-warmbg overflow-hidden">
+              <summary class="px-3 py-2 text-[11px] font-mono font-bold cursor-pointer hover:bg-ivory flex items-center justify-between select-none">
+                <span class="flex items-center gap-1.5">
+                  <i data-lucide="terminal" class="w-3.5 h-3.5"></i>
+                  <span>Panel Debug Ekstraksi SPT (Multi-Page & Parser Diagnostics)</span>
+                </span>
+                <span class="text-[10px] text-ink/65">OPSIONAL</span>
+              </summary>
+              <div class="p-3 border-t-[1.5px] border-ink bg-white space-y-2 text-[11px] font-mono">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <div class="p-2 rounded bg-ivory nb-border">
+                    <span class="text-[10px] text-ink/60 block">JUMLAH HALAMAN</span>
+                    <strong id="debugPageCount">0 Halaman</strong>
+                  </div>
+                  <div class="p-2 rounded bg-ivory nb-border">
+                    <span class="text-[10px] text-ink/60 block">NATIVE ITEMS / HAL</span>
+                    <strong id="debugNativeItemsCount">0 Items</strong>
+                  </div>
+                  <div class="p-2 rounded bg-ivory nb-border">
+                    <span class="text-[10px] text-ink/60 block">METODE EKSTRAKSI</span>
+                    <strong id="debugMethod">-</strong>
+                  </div>
+                </div>
+                <div>
+                  <span class="text-[10px] font-bold text-ink/70 block mb-1">Peringatan / Field Belum Ditemukan:</span>
+                  <pre id="debugWarningsBox" class="p-2 rounded bg-warmbg nb-border text-[10px] whitespace-pre-wrap max-h-24 overflow-y-auto">-</pre>
+                </div>
+                <div>
+                  <span class="text-[10px] font-bold text-ink/70 block mb-1">Hasil Teks per Halaman (pagesText):</span>
+                  <pre id="debugPerPageTextBox" class="p-2 rounded bg-ivory nb-border text-[10px] whitespace-pre-wrap max-h-36 overflow-y-auto">-</pre>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <div>
+                    <span class="text-[10px] font-bold text-ink/70 block mb-1">Blok Kepada (Gabungan):</span>
+                    <pre id="debugKepadaBlockBox" class="p-2 rounded bg-ivory nb-border text-[10px] whitespace-pre-wrap max-h-32 overflow-y-auto">-</pre>
+                  </div>
+                  <div>
+                    <span class="text-[10px] font-bold text-ink/70 block mb-1">Blok Untuk (Gabungan):</span>
+                    <pre id="debugUntukBlockBox" class="p-2 rounded bg-ivory nb-border text-[10px] whitespace-pre-wrap max-h-32 overflow-y-auto">-</pre>
+                  </div>
+                </div>
+                <div>
+                  <span class="text-[10px] font-bold text-ink/70 block mb-1">Teks Ternormalisasi Multi-Halaman:</span>
+                  <pre id="debugNormalizedTextBox" class="p-2 rounded bg-ivory nb-border text-[10px] whitespace-pre-wrap max-h-36 overflow-y-auto">-</pre>
+                </div>
+                <div>
+                  <span class="text-[10px] font-bold text-ink/70 block mb-1">Hasil Parsing (Sebelum & Sesudah Fallback):</span>
+                  <pre id="debugParsedJsonBox" class="p-2 rounded bg-ivory nb-border text-[10px] whitespace-pre-wrap max-h-44 overflow-y-auto">{}</pre>
+                </div>
+              </div>
+            </details>
+
+            <!-- Confirm & Proceed Action -->
+            <button type="button" onclick="AppController.confirmExtractionAndProceed()" class="w-full nb-btn bg-sage py-2.5 px-4 text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2">
+              <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+              <span>Konfirmasi Data & Lanjutkan ke Hasil</span>
+            </button>
+          </div>
+
+          <!-- Master Word Template Info Card -->
+          <div class="nb-card-ivory p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-start gap-3">
+              <div class="w-9 h-9 rounded-[8px] bg-sage nb-border flex items-center justify-center shrink-0">
+                <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+              </div>
+              <div>
+                <div class="flex items-center gap-1.5">
+                  <h3 class="text-xs sm:text-sm font-extrabold">Master Laporan Word (.docx)</h3>
+                  <span id="step1ActiveFormatLabel" class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-sage nb-border">A4 PORTRAIT</span>
+                </div>
+                <p id="step1MasterDesc" class="text-xs text-ink/75 mt-0.5">Belum ada master template DOCX yang dimuat.</p>
+              </div>
+            </div>
+            <button type="button" onclick="SettingsController.openModal('master')" class="nb-btn bg-lavender px-3 py-1.5 text-xs font-bold shrink-0 inline-flex items-center gap-1.5">
+              <i data-lucide="settings-2" class="w-3.5 h-3.5"></i> Atur Master
+            </button>
+          </div>
+
+          <!-- Next Step CTA -->
+          <div class="flex justify-end">
+            <button type="button" onclick="AppController.goNextStep()" class="nb-btn bg-mustard px-5 py-2.5 text-xs sm:text-sm font-extrabold inline-flex items-center gap-2">
+              <span>Lanjutkan ke Step 02 (Isi Laporan)</span>
+              <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- STEP 02: ISI LAPORAN (REPORT BUILDER & AI NARRATIVE)      -->
+        <!-- ========================================================= -->
+        <div id="panelStep2" class="hidden flex-col gap-4">
+          <div class="nb-card p-4 sm:p-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b-[1.5px] border-ink">
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded bg-mutedblue nb-border text-xs font-mono font-bold">STEP 02</span>
+                <h2 class="text-base font-extrabold">Report Builder — Isi Laporan</h2>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span id="step2FormatBadge" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-sage nb-border">A4 PORTRAIT</span>
+                <span id="step2CompletenessBadge" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-mustard nb-border">0 / 6 LENGKAP</span>
+              </div>
+            </div>
+
+            <!-- Section Completeness Pills -->
+            <div class="flex flex-wrap items-center gap-1.5 mb-3 text-[10px] font-mono font-bold">
+              <span id="indBagian1" class="px-2 py-0.5 rounded nb-border bg-white text-ink/70">I. Dasar</span>
+              <span id="indBagian2" class="px-2 py-0.5 rounded nb-border bg-white text-ink/70">II. Tujuan</span>
+              <span id="indBagian3" class="px-2 py-0.5 rounded nb-border bg-white text-ink/70">III. Waktu</span>
+              <span id="indBagian4" class="px-2 py-0.5 rounded nb-border bg-white text-ink/70">IV. Maksud</span>
+              <span id="indBagian5" class="px-2 py-0.5 rounded nb-border bg-white text-ink/70">V. Pelaksana</span>
+              <span id="indBagian6" class="px-2 py-0.5 rounded nb-border bg-white text-ink/70">VI. Hasil</span>
+            </div>
+
+            <!-- Missing Sections Alert -->
+            <div id="step2MissingWarningBox" class="hidden mb-3 p-2.5 rounded-[8px] bg-mustard/35 nb-border text-xs"></div>
+
+            <!-- Collapsible Report Sections -->
+            <div class="space-y-3">
+              <!-- Judul & Tanggal Laporan (Opsional) -->
+              <details class="nb-border rounded-[10px] bg-ivory overflow-hidden">
+                <summary class="px-3.5 py-2.5 font-bold text-xs sm:text-sm cursor-pointer bg-white hover:bg-warmbg flex items-center justify-between select-none">
+                  <span class="flex items-center gap-2">
+                    <i data-lucide="heading" class="w-4 h-4"></i>
+                    <span>Judul Dokumen & Tanggal Laporan (Opsional)</span>
+                  </span>
+                  <span class="text-[10px] font-mono text-ink/60">HEADER</span>
+                </summary>
+                <div class="p-3.5 border-t-[1.5px] border-ink space-y-2.5 text-xs">
+                  <div>
+                    <label class="block font-bold mb-1">Judul Dokumen</label>
+                    <input type="text" data-field="judulLaporan" value="LAPORAN PERJALANAN DINAS" oninput="AppController.updateReportField(this)" class="nb-input w-full font-bold">
+                  </div>
+                  <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                    <label class="flex items-center gap-1.5 font-bold cursor-pointer">
+                      <input type="checkbox" onchange="AppController.toggleIncludeReportDate(this.checked)" class="w-3.5 h-3.5 accent-ink">
+                      <span>Tampilkan Tanggal Laporan di bawah judul</span>
+                    </label>
+                    <input type="date" data-field="tanggalLaporan" oninput="AppController.updateReportField(this)" class="nb-input font-mono text-xs py-1">
+                  </div>
+                </div>
+              </details>
+
+              <!-- Section I: I. DASAR -->
+              <details class="nb-border rounded-[10px] bg-ivory overflow-hidden" open>
+                <summary class="px-3.5 py-2.5 font-bold text-xs sm:text-sm cursor-pointer bg-white hover:bg-warmbg flex items-center justify-between select-none">
+                  <span class="flex items-center gap-2">
+                    <span class="w-6 h-6 rounded-[6px] bg-mutedblue nb-border inline-flex items-center justify-center font-mono text-[11px] font-extrabold">I</span>
+                    I. DASAR
+                  </span>
+                  <span id="statusBadgeBagian1" class="text-[10px] font-mono px-1.5 py-0.5 rounded nb-border bg-warmbg">WAJIB</span>
+                </summary>
+                <div class="p-3.5 border-t-[1.5px] border-ink">
+                  <label class="block text-xs font-bold mb-1">Nomor SPT</label>
+                  <input type="text" data-field="dasar" oninput="AppController.updateReportField(this)" placeholder="500.1/2123/2026" class="nb-input w-full font-mono text-xs">
+                </div>
+              </details>
+
+              <!-- Section II: II. TUJUAN -->
+              <details class="nb-border rounded-[10px] bg-ivory overflow-hidden" open>
+                <summary class="px-3.5 py-2.5 font-bold text-xs sm:text-sm cursor-pointer bg-white hover:bg-warmbg flex items-center justify-between select-none">
+                  <span class="flex items-center gap-2">
+                    <span class="w-6 h-6 rounded-[6px] bg-lavender nb-border inline-flex items-center justify-center font-mono text-[11px] font-extrabold">II</span>
+                    II. TUJUAN
+                  </span>
+                  <span id="statusBadgeBagian2" class="text-[10px] font-mono px-1.5 py-0.5 rounded nb-border bg-warmbg">WAJIB</span>
+                </summary>
+                <div class="p-3.5 border-t-[1.5px] border-ink">
+                  <label class="block text-xs font-bold mb-1">Tempat / Instansi Tujuan Perjalanan Dinas</label>
+                  <input type="text" data-field="tujuan" oninput="AppController.updateReportField(this)" placeholder="Kabupaten / Kota / Instansi Tujuan..." class="nb-input w-full">
+                </div>
+              </details>
+
+              <!-- Section III: III. WAKTU -->
+              <details class="nb-border rounded-[10px] bg-ivory overflow-hidden" open>
+                <summary class="px-3.5 py-2.5 font-bold text-xs sm:text-sm cursor-pointer bg-white hover:bg-warmbg flex items-center justify-between select-none">
+                  <span class="flex items-center gap-2">
+                    <span class="w-6 h-6 rounded-[6px] bg-lavender nb-border inline-flex items-center justify-center font-mono text-[11px] font-extrabold">III</span>
+                    III. WAKTU
+                  </span>
+                  <span id="statusBadgeBagian3" class="text-[10px] font-mono px-1.5 py-0.5 rounded nb-border bg-warmbg">WAJIB</span>
+                </summary>
+                <div class="p-3.5 border-t-[1.5px] border-ink">
+                  <label class="block text-xs font-bold mb-1">Waktu Pelaksanaan Tugas</label>
+                  <input type="text" data-field="waktu" oninput="AppController.updateReportField(this)" placeholder="Hari / Tanggal pelaksanaan tugas (misal: 19 s/d 20 November 2026)..." class="nb-input w-full">
+                </div>
+              </details>
+
+              <!-- Section IV: IV. MAKSUD PERJALANAN -->
+              <details class="nb-border rounded-[10px] bg-ivory overflow-hidden" open>
+                <summary class="px-3.5 py-2.5 font-bold text-xs sm:text-sm cursor-pointer bg-white hover:bg-warmbg flex items-center justify-between select-none">
+                  <span class="flex items-center gap-2">
+                    <span class="w-6 h-6 rounded-[6px] bg-softpink nb-border inline-flex items-center justify-center font-mono text-[11px] font-extrabold">IV</span>
+                    IV. MAKSUD PERJALANAN
+                  </span>
+                  <span id="statusBadgeBagian4" class="text-[10px] font-mono px-1.5 py-0.5 rounded nb-border bg-warmbg">WAJIB</span>
+                </summary>
+                <div class="p-3.5 border-t-[1.5px] border-ink">
+                  <label class="block text-xs font-bold mb-1">Maksud Perjalanan Dinas</label>
+                  <textarea rows="3" data-field="maksudPerjalanan" oninput="AppController.updateReportField(this)" placeholder="Melaksanakan koordinasi / pemantauan / fasilitasi..." class="nb-input w-full"></textarea>
+                </div>
+              </details>
+
+              <!-- Section V: V. PELAKSANA -->
+              <details class="nb-border rounded-[10px] bg-ivory overflow-hidden" open>
+                <summary class="px-3.5 py-2.5 font-bold text-xs sm:text-sm cursor-pointer bg-white hover:bg-warmbg flex items-center justify-between select-none">
+                  <span class="flex items-center gap-2">
+                    <span class="w-6 h-6 rounded-[6px] bg-sage nb-border inline-flex items-center justify-center font-mono text-[11px] font-extrabold">V</span>
+                    V. PELAKSANA
+                  </span>
+                  <span id="statusBadgeBagian5" class="text-[10px] font-mono px-1.5 py-0.5 rounded nb-border bg-warmbg">WAJIB</span>
+                </summary>
+                <div class="p-3.5 border-t-[1.5px] border-ink space-y-2.5">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-xs font-bold">Daftar Nama Pelaksana Tugas (<span id="step2ExecutorCountLabel">0</span> Orang)</span>
+                    <button type="button" onclick="AppController.addStep2Executor()" class="nb-btn bg-sage px-2.5 py-1 text-[11px] font-extrabold inline-flex items-center gap-1">
+                      <i data-lucide="user-plus" class="w-3 h-3"></i> Tambah Pelaksana
+                    </button>
+                  </div>
+
+                  <div id="step2ExecutorsListContainer" class="space-y-2">
+                    <!-- Dynamic Executor Rows Rendered Here -->
+                  </div>
+
+                  <p class="text-[11px] font-mono text-ink/70">* Hanya nama lengkap & gelar akademik yang dicetak bernomor pada laporan (tanpa NIP, pangkat/golongan, atau jabatan). Perubahan langsung tersinkron ke blok tanda tangan.</p>
+                </div>
+              </details>
+
+              <!-- Section VI: VI. HASIL -->
+              <details class="nb-border rounded-[10px] bg-ivory overflow-hidden" open>
+                <summary class="px-3.5 py-2.5 font-bold text-xs sm:text-sm cursor-pointer bg-white hover:bg-warmbg flex items-center justify-between select-none">
+                  <span class="flex items-center gap-2">
+                    <span class="w-6 h-6 rounded-[6px] bg-softpink nb-border inline-flex items-center justify-center font-mono text-[11px] font-extrabold">VI</span>
+                    VI. HASIL
+                  </span>
+                  <span id="statusBadgeBagian6" class="text-[10px] font-mono bg-softpink px-1.5 py-0.5 rounded nb-border font-bold">WAJIB</span>
+                </summary>
+                <div class="p-3.5 border-t-[1.5px] border-ink space-y-3">
+                  <!-- A. Catatan Kegiatan Mentah -->
+                  <div class="p-3 rounded-[9px] bg-white nb-border space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                      <label class="text-xs font-extrabold">A. Catatan Kegiatan Mentah <span class="font-mono font-normal text-[10px] text-ink/65">(Tidak ikut dicetak)</span></label>
+                      <button type="button" onclick="AppController.copyRawNotesToNarrative()" class="nb-btn bg-mutedblue px-2.5 py-1 text-[11px] font-bold inline-flex items-center gap-1">
+                        <i data-lucide="arrow-down-to-line" class="w-3 h-3"></i> Salin Catatan ke Narasi
+                      </button>
+                    </div>
+                    <textarea id="rawActivityNotesInput" rows="4" oninput="AppController.updateRawNotes(this.value)" placeholder="Tuliskan poin rapat, temuan lapangan, hasil koordinasi, data & angka, arahan pimpinan, serta kesimpulan/tindak lanjut di sini (opsional)..." class="nb-input w-full text-xs"></textarea>
+                  </div>
+
+                  <!-- Susun prompt narasi Panel (Phase 04A Foundation) -->
+                  <div id="aiNarrativeGeneratorPanel" class="nb-border rounded-[10px] bg-white overflow-hidden">
+                    <!-- Soft Pink Header -->
+                    <div class="bg-softpink border-b-[1.5px] border-ink px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+                      <div class="flex items-center gap-2">
+                        <span class="w-6 h-6 rounded-[6px] bg-white nb-border inline-flex items-center justify-center shrink-0">
+                          <i data-lucide="sparkles" class="w-3.5 h-3.5 text-ink"></i>
+                        </span>
+                        <div>
+                          <h4 class="text-xs font-extrabold leading-tight">Susun prompt narasi</h4>
+                          <span class="text-[10px] font-mono text-ink/80">SALIN PROMPT • TEMPEL HASIL DI BAGIAN VI</span>
+                        </div>
+                      </div>
+                      <span id="aiBackendStatusBadge" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded nb-border bg-white">
+                        LOKAL
+                      </span>
+                    </div>
+
+                    <div class="p-3 space-y-3 text-xs">
+                      <!-- Automatic SPT Context Summary -->
+                      <div class="p-2.5 rounded-[8px] bg-ivory nb-border space-y-1.5">
+                        <div class="flex items-center justify-between gap-2">
+                          <span class="text-[10px] font-mono font-extrabold uppercase text-ink/75">Konteks Penugasan Otomatis (Dari Report Data)</span>
+                          <span id="aiWritingModeBadge" class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-warmbg nb-border">MODE: CATATAN KOSONG</span>
+                        </div>
+                        <div class="grid grid-cols-1 gap-1 text-[11px]">
+                          <div>
+                            <span class="font-bold text-ink/75">Maksud:</span>
+                            <span id="aiCtxMaksud" class="font-medium text-ink">Belum diisi pada Bagian IV</span>
+                          </div>
+                          <div class="grid grid-cols-1 sm:grid-cols-2 gap-1">
+                            <div>
+                              <span class="font-bold text-ink/75">Tujuan:</span>
+                              <span id="aiCtxTujuan" class="font-medium text-ink">Belum diisi</span>
+                            </div>
+                            <div>
+                              <span class="font-bold text-ink/75">Tanggal:</span>
+                              <span id="aiCtxWaktu" class="font-medium text-ink">Belum diisi</span>
+                            </div>
+                          </div>
+                        </div>
+                        <p class="text-[10px] font-mono text-ink/65 pt-0.5">
+                          * Catatan kegiatan bersifat opsional. AI tetap dapat menyusun draf narasi selama konteks penugasan tersedia.
+                        </p>
+                      </div>
+
+                      <!-- Paragraph Count & Writing Style Side-by-Side -->
+                      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div>
+                          <label for="aiParagraphCountSelect" class="block text-[11px] font-bold mb-1">Jumlah Paragraf Target</label>
+                          <select id="aiParagraphCountSelect" onchange="AIService.handleUiConfigChange()" class="nb-input w-full text-xs font-bold">
+                            <option value="1">1 Paragraf</option>
+                            <option value="2">2 Paragraf</option>
+                            <option value="3">3 Paragraf</option>
+                            <option value="4">4 Paragraf</option>
+                            <option value="5">5 Paragraf</option>
+                            <option value="6">6 Paragraf</option>
+                            <option value="7">7 Paragraf</option>
+                            <option value="8" selected>8 Paragraf</option>
+                            <option value="9">9 Paragraf</option>
+                            <option value="10">10 Paragraf</option>
+                            <option value="11">11 Paragraf</option>
+                            <option value="12">12 Paragraf</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label for="aiWritingStyleSelect" class="block text-[11px] font-bold mb-1">Gaya Bahasa Kedinasan</label>
+                          <select id="aiWritingStyleSelect" onchange="AIService.handleUiConfigChange()" class="nb-input w-full text-xs font-bold">
+                            <option value="Kedinasan Standar">Kedinasan Standar</option>
+                            <option value="Kedinasan Pimpinan" selected>Kedinasan Pimpinan</option>
+                            <option value="Formal Analitis">Formal Analitis</option>
+                            <option value="Formal Ringkas">Formal Ringkas</option>
+                            <option value="Formal Deskriptif">Formal Deskriptif</option>
+                            <option value="Formal Teknis">Formal Teknis</option>
+                          </select>
+                        </div>
+                      </div>
+
+                      <!-- Smart Research Checkbox -->
+                      <div hidden style="display:none" class="p-2.5 rounded-[8px] bg-warmbg nb-border">
+                        <label class="flex items-start gap-2 cursor-pointer">
+                          <input type="checkbox" id="aiSmartResearchCheckbox" onchange="AIService.handleUiConfigChange()" class="w-4 h-4 mt-0.5 accent-ink shrink-0">
+                          <div>
+                            <span class="text-xs font-extrabold block">Cari informasi dan berita terkait secara otomatis</span>
+                            <span class="text-[11px] text-ink/75 block">Opsional. Memerlukan kuota/billing dan izin admin. Untuk saat ini gunakan narasi tanpa pencarian.</span>
+                          </div>
+                        </label>
+                      </div>
+
+                      <label class="flex items-start gap-2 text-xs cursor-pointer">
+                        <input id="aiActivityConfirmed" type="checkbox" onchange="AIService.handleActivityConfirmation(this.checked)" class="accent-ink mt-0.5">
+                        <span>Saya memastikan kegiatan tersebut telah dilaksanakan. <span class="text-ink/65">Jika tidak, AI menyusun draf rencana.</span></span>
+                      </label>
+                      <p class="text-[10px] text-ink/70">Kirim hanya informasi yang boleh dibagikan ke layanan AI. Jangan sertakan NIP, data pribadi atau catatan rahasia.</p>
+                      <!-- Generation Action Buttons -->
+                      <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" id="btnAiGenerateNarrative" onclick="AIService.generateNarrative(false)" class="nb-btn bg-softpink px-3.5 py-2 text-xs font-extrabold inline-flex items-center gap-1.5 flex-1 sm:flex-initial justify-center">
+                          <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                          <span id="btnAiGenerateLabel">Generate 8 Paragraf</span>
+                        </button>
+                        <button type="button" id="btnAiRegenerateNarrative" onclick="AIService.generateNarrative(true)" class="hidden nb-btn bg-white px-3 py-2 text-xs font-bold inline-flex items-center gap-1.5">
+                          <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                          <span>Susun ulang prompt</span>
+                        </button>
+                      </div>
+
+                      <button id="btnAiNoSearch" type="button" onclick="AIService.retryWithoutSearch()" class="hidden nb-btn bg-white px-3 py-1.5 text-xs font-bold">Generate Tanpa Pencarian</button>
+                      <!-- Generation Status Pipeline & Error/Retry Box -->
+                      <div id="aiGenerationStatusBox" class="hidden p-2.5 rounded-[8px] bg-ivory nb-border space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                          <span class="text-[10px] font-mono font-bold uppercase text-ink/70">Status Proses AI</span>
+                          <span id="aiCurrentStagePill" class="text-[10px] font-mono font-extrabold px-2 py-0.5 rounded nb-border bg-warmbg">SIAP</span>
+                        </div>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-1 text-[10px] font-mono">
+                          <div id="aiStage-analyzing" class="px-2 py-1 rounded nb-border bg-white text-ink/60 text-center">1. Menganalisis kegiatan</div>
+                          <div id="aiStage-researching" class="px-2 py-1 rounded nb-border bg-white text-ink/60 text-center">2. Mencari referensi</div>
+                          <div id="aiStage-drafting" class="px-2 py-1 rounded nb-border bg-white text-ink/60 text-center">3. Menyusun narasi</div>
+                          <div id="aiStage-validating" class="px-2 py-1 rounded nb-border bg-white text-ink/60 text-center">4. Memeriksa kelengkapan</div>
+                        </div>
+                        <div id="aiErrorDetailBox" class="hidden p-2.5 rounded bg-softpink/35 nb-border text-[11px] space-y-2">
+                          <div id="aiErrorMessageText" class="font-bold text-ink">AI Backend Belum Terhubung.</div>
+                          <div class="flex items-center justify-between gap-2">
+                            <span class="text-[10px] font-mono text-ink/75">Narasi yang sudah ada tetap dipertahankan.</span>
+                            <button type="button" onclick="AIService.generateNarrative(false)" class="nb-btn bg-white px-2.5 py-1 text-[10px] font-extrabold inline-flex items-center gap-1">
+                              <i data-lucide="rotate-cw" class="w-3 h-3"></i> Coba Lagi
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- B. Narasi Hasil Pelaksanaan Tugas -->
+                  <div class="p-3 rounded-[9px] bg-white nb-border space-y-2">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <div class="flex items-center gap-1.5">
+                        <label class="text-xs font-extrabold">B. Narasi Hasil Pelaksanaan Tugas <span class="font-mono font-normal text-[10px] text-ink/65">(Dicetak pada Bagian VI)</span></label>
+                        <span id="aiDraftReviewBadge" class="hidden text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-mustard nb-border">DRAF AI — PERLU DIPERIKSA</span>
+                      </div>
+                      <div class="flex items-center gap-1.5">
+                        <button type="button" onclick="AppController.copyNarrativeToClipboard()" class="nb-btn bg-white px-2.5 py-1 text-[11px] font-bold inline-flex items-center gap-1">
+                          <i data-lucide="copy" class="w-3 h-3"></i> Salin Narasi
+                        </button>
+                        <button type="button" onclick="AppController.confirmClearNarrative()" class="nb-btn bg-softpink/65 px-2.5 py-1 text-[11px] font-bold inline-flex items-center gap-1">
+                          <i data-lucide="trash-2" class="w-3 h-3"></i> Hapus Narasi
+                        </button>
+                      </div>
+                    </div>
+                    <textarea id="generatedNarrativeInput" rows="7" oninput="AppController.updateNarrative(this.value)" placeholder="Tuliskan atau tempel narasi lengkap hasil pelaksanaan tugas (pisahkan antarparagraf dengan tombol Enter)..." class="nb-input w-full text-xs leading-relaxed"></textarea>
+                    <div class="flex items-center justify-between text-[11px] font-mono text-ink/75 pt-0.5">
+                      <span>Format: Rata kanan-kiri (Justify) + indentasi awal paragraf</span>
+                      <span id="narrativeStatsLabel" class="font-bold bg-warmbg px-2 py-0.5 rounded nb-border">0 Paragraf • 0 Kata</span>
+                    </div>
+
+                    <div id="aiReviewControls" class="hidden p-2 rounded nb-border bg-warmbg space-y-2 text-xs">
+                      <p id="aiReviewMessage" class="text-ink/80"></p>
+                      <button type="button" onclick="AIService.confirmReview()" class="nb-btn bg-sage px-3 py-1.5 font-bold">Konfirmasi Narasi Sudah Diperiksa</button>
+                    </div>
+                    <!-- Collapsible Referensi & Sumber Informasi (Closed by default, never printed) -->
+                    <details id="aiReferencesDetails" class="nb-border rounded-[8px] bg-ivory overflow-hidden mt-2">
+                      <summary class="px-3 py-2 text-[11px] font-mono font-bold cursor-pointer bg-warmbg hover:bg-white flex items-center justify-between select-none">
+                        <span class="flex items-center gap-1.5">
+                          <i data-lucide="book-open-check" class="w-3.5 h-3.5"></i>
+                          <span>Referensi & Sumber Informasi (<span id="aiReferencesCount">0</span>)</span>
+                        </span>
+                        <span class="text-[10px] text-ink/65">TIDAK DICETAK KE DOKUMEN</span>
+                      </summary>
+                      <div class="p-3 border-t-[1.5px] border-ink bg-white space-y-2 text-xs">
+                        <div id="aiVerificationWarningBanner" class="p-2.5 rounded bg-mustard/40 nb-border text-[11px] flex items-start gap-2">
+                          <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0 mt-0.5"></i>
+                          <span id="aiVerificationWarningText">Belum ada referensi pencarian eksternal terverifikasi. Fakta pelaksanaan tetap wajib dikonfirmasi oleh pelaksana tugas.</span>
+                        </div>
+                        <div id="aiReferencesListContainer" class="space-y-2">
+                          <div class="p-3 rounded bg-ivory nb-border text-center text-[11px] font-mono text-ink/70">
+                            Belum ada referensi pencarian. Narasi tanpa pencarian tidak memiliki sumber web.
+                          </div>
+                        </div>
+                      </div>
+                    </details>
+                  </div>
+                </div>
+              </details>
+
+              <!-- Section VII & Penutup: VII. Dokumentasi & Yang Melaksanakan Tugas -->
+              <details class="nb-border rounded-[10px] bg-ivory overflow-hidden" open>
+                <summary class="px-3.5 py-2.5 font-bold text-xs sm:text-sm cursor-pointer bg-white hover:bg-warmbg flex items-center justify-between select-none">
+                  <span class="flex items-center gap-2">
+                    <span class="w-6 h-6 rounded-[6px] bg-sage nb-border inline-flex items-center justify-center font-mono text-[10px] font-extrabold">VII</span>
+                    VII. Dokumentasi & Yang Melaksanakan Tugas
+                  </span>
+                  <span class="text-[10px] font-mono text-ink/60">PENUTUP & TTD</span>
+                </summary>
+                <div class="p-3.5 border-t-[1.5px] border-ink space-y-3 text-xs">
+                  <div class="p-2.5 rounded bg-white nb-border">
+                    <div class="font-mono text-[10px] text-ink/60">BAGIAN VII. DOKUMENTASI:</div>
+                    <div class="font-bold mt-0.5">Lampiran foto kegiatan diatur pada Tahap 03 — Dokumentasi.</div>
+                  </div>
+
+                  <!-- Blok Yang Melaksanakan Tugas Configuration -->
+                  <div class="p-3 rounded bg-white nb-border space-y-2.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-ink/15">
+                      <span class="font-extrabold">Blok "Yang Melaksanakan Tugas"</span>
+                      <label class="flex items-center gap-1.5 text-[11px] font-bold cursor-pointer">
+                        <input type="checkbox" id="chkSignerNumbering" checked onchange="AppController.toggleSignerNumbering(this.checked)" class="w-3.5 h-3.5 accent-ink">
+                        <span>Tampilkan Nomor Urut</span>
+                      </label>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-3 text-[11px]">
+                      <label class="flex items-center gap-1.5 font-bold cursor-pointer">
+                        <input type="radio" name="signerSelectionMode" value="all" checked onchange="AppController.setSignerSelectionMode('all')" class="accent-ink">
+                        <span>Seluruh Pelaksana (Default)</span>
+                      </label>
+                      <label class="flex items-center gap-1.5 font-bold cursor-pointer">
+                        <input type="radio" name="signerSelectionMode" value="selected" onchange="AppController.setSignerSelectionMode('selected')" class="accent-ink">
+                        <span>Pelaksana Tertentu</span>
+                      </label>
+                    </div>
+
+                    <div id="step2SignerSelectionList" class="space-y-1.5 pt-1">
+                      <!-- Dynamic Signer Checkboxes & Preview Rendered Here -->
+                    </div>
+
+                    <p class="text-[11px] font-mono text-ink/70">
+                      * Sumber awal diambil dari daftar pelaksana tugas (bukan Kepala Biro kecuali tercantum sebagai pelaksana).
+                    </p>
+                  </div>
+                </div>
+              </details>
+
+            </div>
+          </div>
+
+          <!-- Navigation Buttons -->
+          <div class="flex items-center justify-between gap-2">
+            <button type="button" onclick="AppController.goPrevStep()" class="nb-btn bg-warmbg px-4 py-2 text-xs font-bold inline-flex items-center gap-1.5">
+              <i data-lucide="arrow-left" class="w-4 h-4"></i> Kembali
+            </button>
+            <button type="button" onclick="AppController.proceedFromStep2ToStep3()" class="nb-btn bg-mustard px-5 py-2 text-xs sm:text-sm font-extrabold inline-flex items-center gap-2">
+              <span>Lanjutkan ke Dokumentasi</span>
+              <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- STEP 03: DOKUMENTASI                                      -->
+        <!-- ========================================================= -->
+        <div id="panelStep3" class="hidden flex-col gap-4">
+          <div class="nb-card p-4 sm:p-5">
+            <div class="flex items-center justify-between gap-2 pb-3 mb-4 border-b-[1.5px] border-ink">
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded bg-lavender nb-border text-xs font-mono font-bold">STEP 03</span>
+                <h2 class="text-base font-extrabold">Dokumentasi Kegiatan</h2>
+              </div>
+              <span class="text-[10px] font-mono bg-lavender/60 px-2 py-0.5 rounded nb-border font-bold">PHASE 05 ACTIVE</span>
+            </div>
+
+            <!-- Phase 01 Development Banner -->
+            <div class="p-3 rounded-[10px] bg-warmbg nb-border text-xs mb-4 flex items-start gap-2.5">
+              <i data-lucide="construction" class="w-4 h-4 shrink-0 mt-0.5"></i>
+              <div>
+                <span class="font-bold">Dokumentasi lokal:</span> Tambahkan foto, atur urutan dan keterangan. Foto diproses di browser dan tidak dikirim ke Drive atau AI. Foto hanya tersimpan selama sesi aktif.
+              </div>
+            </div>
+
+            <!-- Photo Upload Area -->
+            <div id="docPhotoDrop" ondragover="event.preventDefault()" ondrop="event.preventDefault(); PhotoManager.add(event.dataTransfer.files)" class="border-2 border-dashed border-ink rounded-[12px] bg-ivory p-5 text-center mb-4">
+              <div class="w-10 h-10 mx-auto mb-2 rounded-[9px] bg-lavender nb-border flex items-center justify-center">
+                <i data-lucide="camera" class="w-5 h-5"></i>
+              </div>
+              <p class="text-xs font-bold mb-1">Area Upload Foto Dokumentasi</p>
+              <p class="text-[11px] text-ink/70 mb-3">JPG, PNG, WebP • Maksimal 30 foto per laporan, 20 MB per file</p>
+              <input type="file" id="docPhotoInput" multiple accept="image/jpeg,image/png,image/webp" class="hidden" onchange="PhotoManager.add(this.files); this.value=''">
+              <button type="button" id="docPhotoPick" onclick="document.getElementById('docPhotoInput').click()" class="nb-btn bg-lavender px-3.5 py-1.5 text-xs font-bold inline-flex items-center gap-1.5">
+                <i data-lucide="image-plus" class="w-3.5 h-3.5"></i> Pilih Foto
+              </button>
+            </div>
+
+            <!-- Photo Layout Selection Placeholder -->
+            <div class="mb-4">
+              <label class="block text-xs font-bold mb-2">Pilihan Layout Foto per Halaman</label>
+              <div class="grid grid-cols-3 gap-2">
+                <label class="nb-border rounded-[9px] p-2.5 bg-ivory flex flex-col items-center gap-1.5 cursor-pointer hover:bg-lavender/25">
+                  <input type="radio" name="photoLayout" value="1" checked onchange="AppController.updatePhotoLayout(this.value)" class="accent-ink">
+                  <div class="w-8 h-10 nb-border bg-white p-1 flex flex-col justify-center">
+                    <div class="w-full h-5 bg-lavender"></div>
+                  </div>
+                  <span class="text-[11px] font-bold">1 Foto / Hal</span>
+                </label>
+
+                <label class="nb-border rounded-[9px] p-2.5 bg-ivory flex flex-col items-center gap-1.5 cursor-pointer hover:bg-lavender/25">
+                  <input type="radio" name="photoLayout" value="2" onchange="AppController.updatePhotoLayout(this.value)" class="accent-ink">
+                  <div class="w-8 h-10 nb-border bg-white p-1 flex flex-col gap-1 justify-center">
+                    <div class="w-full h-3 bg-lavender"></div>
+                    <div class="w-full h-3 bg-lavender"></div>
+                  </div>
+                  <span class="text-[11px] font-bold">2 Foto / Hal</span>
+                </label>
+
+                <label class="nb-border rounded-[9px] p-2.5 bg-ivory flex flex-col items-center gap-1.5 cursor-pointer hover:bg-lavender/25">
+                  <input type="radio" name="photoLayout" value="4" onchange="AppController.updatePhotoLayout(this.value)" class="accent-ink">
+                  <div class="w-8 h-10 nb-border bg-white p-1 grid grid-cols-2 gap-0.5 items-center">
+                    <div class="w-full h-3 bg-lavender"></div>
+                    <div class="w-full h-3 bg-lavender"></div>
+                    <div class="w-full h-3 bg-lavender"></div>
+                    <div class="w-full h-3 bg-lavender"></div>
+                  </div>
+                  <span class="text-[11px] font-bold">4 Foto / Hal</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- Photo List Placeholder -->
+            <div class="mb-4">
+              <div class="flex items-center justify-between gap-2 mb-2"><label class="text-xs font-bold">Daftar Foto Terlampir</label><span id="docPhotoCount" class="text-[10px] font-mono">0 Foto</span></div>
+              <div id="docPhotoStatus" role="status" class="text-xs mb-2"></div>
+              <div id="docPhotoList" class="space-y-2"><p class="p-4 rounded-[9px] bg-warmbg nb-border text-center text-xs">Belum ada foto dokumentasi yang ditambahkan.</p></div>
+              <button type="button" onclick="PhotoManager.clear()" class="nb-btn bg-softpink/70 px-3 py-1.5 text-xs font-bold mt-2">Hapus Semua Foto</button>
+            </div>
+
+            <!-- Documentation Caption Area -->
+            <div>
+              <label class="block text-xs font-bold mb-1">Keterangan Umum Dokumentasi</label>
+              <textarea id="docGeneralNotesInput" rows="2" oninput="AppController.updateDocNotes(this.value)" placeholder="Catatan atau keterangan lampiran foto kegiatan..." class="nb-input w-full"></textarea>
+            </div>
+          </div>
+
+          <!-- Navigation Buttons -->
+          <div class="flex items-center justify-between gap-2">
+            <button type="button" onclick="AppController.goPrevStep()" class="nb-btn bg-warmbg px-4 py-2 text-xs font-bold inline-flex items-center gap-1.5">
+              <i data-lucide="arrow-left" class="w-4 h-4"></i> Kembali
+            </button>
+            <button type="button" onclick="AppController.goNextStep()" class="nb-btn bg-mustard px-5 py-2 text-xs sm:text-sm font-extrabold inline-flex items-center gap-2">
+              <span>Lanjutkan ke Step 04</span>
+              <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- STEP 04: FINALISASI                                       -->
+        <!-- ========================================================= -->
+        <div id="panelStep4" class="hidden flex-col gap-4">
+          <div class="nb-card p-4 sm:p-5">
+            <div class="flex items-center justify-between gap-2 pb-3 mb-4 border-b-[1.5px] border-ink">
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded bg-softpink nb-border text-xs font-mono font-bold">STEP 04</span>
+                <h2 class="text-base font-extrabold">Ringkasan & Finalisasi Dokumen</h2>
+              </div>
+              <span class="text-[10px] font-mono bg-warmbg px-2 py-0.5 rounded nb-border">LAPERDIN V1</span>
+            </div>
+
+            <!-- Summary Checklist Table -->
+            <div class="space-y-2.5 text-xs mb-4">
+              <div class="p-3 rounded-[9px] nb-border bg-ivory flex items-center justify-between gap-2">
+                <span class="font-bold flex items-center gap-2">
+                  <span class="w-6 h-6 rounded-[6px] bg-mutedblue nb-border inline-flex items-center justify-center"><i data-lucide="file-text" class="w-3.5 h-3.5"></i></span>
+                  Status Dokumen SPT
+                </span>
+                <span id="summarySptStatus" class="font-mono font-bold px-2 py-0.5 rounded bg-warmbg nb-border">BELUM DIMUAT</span>
+              </div>
+
+              <div class="p-3 rounded-[9px] nb-border bg-ivory flex items-center justify-between gap-2">
+                <span class="font-bold flex items-center gap-2">
+                  <span class="w-6 h-6 rounded-[6px] bg-sage nb-border inline-flex items-center justify-center"><i data-lucide="file-check" class="w-3.5 h-3.5"></i></span>
+                  Acuan Format Laporan
+                </span>
+                <span id="summaryMasterStatus" class="font-mono font-bold px-2 py-0.5 rounded bg-warmbg nb-border">BELUM DIMUAT</span>
+              </div>
+
+              <div class="p-3 rounded-[9px] nb-border bg-ivory flex items-center justify-between gap-2">
+                <span class="font-bold flex items-center gap-2">
+                  <span class="w-6 h-6 rounded-[6px] bg-softpink nb-border inline-flex items-center justify-center"><i data-lucide="clipboard-list" class="w-3.5 h-3.5"></i></span>
+                  Kelengkapan Data Isian
+                </span>
+                <span id="summaryDataStatus" class="font-mono font-bold px-2 py-0.5 rounded bg-warmbg nb-border">DRAFT KOSONG</span>
+              </div>
+
+              <div class="p-3 rounded-[9px] nb-border bg-ivory flex items-center justify-between gap-2">
+                <span class="font-bold flex items-center gap-2">
+                  <span class="w-6 h-6 rounded-[6px] bg-lavender nb-border inline-flex items-center justify-center"><i data-lucide="images" class="w-3.5 h-3.5"></i></span>
+                  Status Dokumentasi
+                </span>
+                <span id="summaryDocStatus" class="font-mono font-bold px-2 py-0.5 rounded bg-warmbg nb-border">0 FOTO (LAYOUT 1/HAL)</span>
+              </div>
+
+              <div class="p-3 rounded-[9px] nb-border bg-ivory flex items-center justify-between gap-2">
+                <span class="font-bold flex items-center gap-2">
+                  <span class="w-6 h-6 rounded-[6px] bg-lavender nb-border inline-flex items-center justify-center"><i data-lucide="maximize-2" class="w-3.5 h-3.5"></i></span>
+                  Ukuran Kertas
+                </span>
+                <span id="summaryPaperSize" class="font-mono font-bold px-2 py-0.5 rounded bg-lavender/60 nb-border">A4 Portrait</span>
+              </div>
+            </div>
+
+            <!-- Output Filename Preview -->
+            <div class="mb-4">
+              <label class="block text-xs font-bold mb-1">Nama File Output (PDF / DOCX)</label>
+              <input type="text" id="outputFilenameInput" oninput="AppController.updateOutputFilename(this.value)" value="Laporan_Pelaksanaan_Tugas_Biro_Perekonomian.docx" class="nb-input w-full font-mono text-xs">
+            </div>
+
+            <!-- Finalization readiness; downloads are available only in Step 05. -->
+            <div class="p-3.5 rounded-[10px] bg-warmbg nb-border text-xs flex items-start gap-2.5">
+              <i data-lucide="info" class="w-4 h-4 shrink-0 mt-0.5"></i>
+              <div>
+                <p class="font-bold">Periksa ringkasan dan pratinjau sebelum melanjutkan.</p>
+                <p class="mt-1">Unduh PDF dan Word hanya tersedia pada Step 05 (Finish).</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between gap-2">
+            <button type="button" onclick="AppController.goPrevStep()" class="nb-btn bg-warmbg px-4 py-2 text-xs font-bold inline-flex items-center gap-1.5">
+              <i data-lucide="arrow-left" class="w-4 h-4"></i> Kembali
+            </button>
+            <button type="button" onclick="AppController.goNextStep()" class="nb-btn bg-mustard px-5 py-2 text-xs sm:text-sm font-extrabold inline-flex items-center gap-2">
+              <span>Lanjutkan ke Step 05 (Finish)</span>
+              <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- STEP 05: FINISH (PHASE 01 DEVELOPMENT PLACEHOLDER)        -->
+        <!-- ========================================================= -->
+        <div id="panelStep5" class="hidden flex-col gap-4">
+          <div class="nb-card p-4 sm:p-5 space-y-4">
+            <div class="flex items-center justify-between gap-2 pb-3 border-b-[1.5px] border-ink">
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded bg-sage nb-border text-xs font-mono font-bold">STEP 05</span>
+                <h2 class="text-base font-extrabold">Finish & Ringkasan Hasil</h2>
+              </div>
+              <span class="text-[10px] font-mono bg-warmbg px-2 py-0.5 rounded nb-border font-bold">LAPERDIN — PDF & DOCX</span>
+            </div>
+
+            <!-- Phase 01 Honest Status Notice -->
+            <div class="p-3 rounded-[10px] bg-warmbg nb-border text-xs flex items-start gap-2.5">
+              <i data-lucide="info" class="w-4 h-4 shrink-0 mt-0.5"></i>
+              <div>
+                <span class="font-bold">PDF & Word aktif:</span> Pilih salah satu atau unduh keduanya. Pratinjau PDF Final menampilkan halaman cetak sebenarnya.
+              </div>
+            </div>
+
+            <!-- Status Header (Not showing fake success before Phase 06) -->
+            <div class="text-center py-3.5 px-4 rounded-[12px] bg-ivory nb-border">
+              <div class="w-14 h-14 mx-auto mb-2.5 rounded-full bg-sage nb-border shadow-nb-sm flex items-center justify-center">
+                <i data-lucide="file-output" class="w-7 h-7 text-ink"></i>
+              </div>
+              <h3 id="wordFinishTitle" class="text-base sm:text-lg font-extrabold text-ink">Keluaran Dokumen Laporan</h3>
+              <p id="wordStatus5" role="status" class="text-[11px] font-mono text-ink/75 mt-0.5">Memeriksa kelengkapan laporan...</p>
+            </div>
+
+            <!-- Output Metadata Summary -->
+            <div class="space-y-2 text-xs">
+              <div class="p-3 rounded-[9px] nb-border bg-ivory flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                <span class="font-bold text-ink/75">Nama Dasar File Laporan:</span>
+                <span id="finishFilenameLabel" class="font-mono font-bold break-all">Laporan_Pelaksanaan_Tugas_Biro_Perekonomian</span>
+              </div>
+
+              <div class="p-3 rounded-[9px] nb-border bg-ivory flex items-center justify-between">
+                <span class="font-bold text-ink/75">Format Master Kertas Terpilih:</span>
+                <span id="finishPaperFormatLabel" class="font-mono font-extrabold bg-sage px-2 py-0.5 rounded nb-border">A4 Portrait (210 × 297 mm)</span>
+              </div>
+
+              <div class="p-3 rounded-[9px] nb-border bg-ivory space-y-1">
+                <span class="font-bold text-ink/75 block">Ringkasan Kegiatan:</span>
+                <p id="finishActivitySummary" class="text-xs text-ink font-medium">Belum ada ringkasan kegiatan yang diisi pada Step 02.</p>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div class="p-3 rounded-[9px] nb-border bg-ivory flex items-center justify-between">
+                  <span class="font-bold text-ink/75">Jumlah Pelaksana:</span>
+                  <span id="finishExecutorCount" class="font-mono font-extrabold bg-white px-2 py-0.5 rounded nb-border">0 Orang</span>
+                </div>
+                <div class="p-3 rounded-[9px] nb-border bg-ivory flex items-center justify-between">
+                  <span class="font-bold text-ink/75">Jumlah Foto Dokumentasi:</span>
+                  <span id="finishPhotoCount" class="font-mono font-extrabold bg-white px-2 py-0.5 rounded nb-border">0 Foto</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Dual Output Vertical Download Buttons (PDF on top, Word below) -->
+            <div class="pt-1 space-y-2.5">
+              <!-- 1. Download PDF (.pdf) — Soft Pink #EF97B0 -->
+              <button id="btnPdfFinish" type="button" disabled onclick="PdfExporter.action()" class="w-full nb-btn bg-softpink p-3 text-left flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                  <div class="w-10 h-10 rounded-[9px] bg-white nb-border flex items-center justify-center shrink-0">
+                    <i data-lucide="file-text" class="w-5 h-5 text-ink"></i>
+                  </div>
+                  <div class="min-w-0">
+                    <div class="text-xs sm:text-sm font-extrabold text-ink">Download PDF (.pdf)</div>
+                    <div class="text-[11px] text-ink/85">Dokumen final siap cetak · Aktif</div>
+                  </div>
+                </div>
+                <i data-lucide="download" class="w-4 h-4 shrink-0"></i>
+              </button>
+
+              <!-- 2. Download Word (.docx) — Muted Blue #8FA9CC -->
+              <button id="btnWordFinish" type="button" disabled onclick="WordExporter.download()" class="w-full nb-btn bg-mutedblue p-3 text-left flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                  <div class="w-10 h-10 rounded-[9px] bg-white nb-border flex items-center justify-center shrink-0">
+                    <i data-lucide="file-spreadsheet" class="w-5 h-5 text-ink"></i>
+                  </div>
+                  <div class="min-w-0">
+                    <div class="text-xs sm:text-sm font-extrabold text-ink">Download Word (.docx)</div>
+                    <div class="text-[11px] text-ink/85">Dokumen Word editable · Aktif</div>
+                  </div>
+                </div>
+                <i data-lucide="download" class="w-4 h-4 shrink-0"></i>
+              </button>
+
+              <p id="pdfStatus" role="status" class="text-[11px] text-ink/75 text-center">Memeriksa kelengkapan PDF...</p>
+
+              <!-- Navigation Buttons Below Dual Downloads -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1.5">
+                <button type="button" onclick="AppController.setStep(4)" class="nb-btn bg-warmbg py-2 px-3 text-xs font-bold flex items-center justify-center gap-1.5">
+                  <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+                  Kembali ke Finalisasi
+                </button>
+                <button type="button" onclick="AppController.confirmResetSession()" class="nb-btn bg-lavender py-2 px-3 text-xs font-extrabold flex items-center justify-center gap-1.5">
+                  <i data-lucide="file-plus" class="w-3.5 h-3.5"></i>
+                  Buat Laporan Baru
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- RIGHT PANEL: STICKY DOCUMENT PREVIEW (~58%) -->
+      <aside id="previewContainer" class="w-full lg:w-[58%] lg:sticky lg:top-[116px] nb-card flex flex-col overflow-hidden" style="min-height: 560px; max-height: calc(100vh - 134px);">
+        
+        <!-- Preview Toolbar -->
+        <div class="bg-ivory border-b-[1.5px] border-ink px-3 py-2 flex flex-wrap items-center justify-between gap-2 shrink-0">
+          <!-- Source Switcher -->
+          <div class="flex items-center gap-1.5">
+            <span class="text-[10px] font-mono font-bold uppercase hidden sm:inline mr-1">Sumber:</span>
+            <button id="btnPreviewSourceSpt" onclick="PreviewController.setSource('spt')" class="nb-btn bg-mutedblue px-2.5 py-1 text-xs font-extrabold inline-flex items-center gap-1">
+              <i data-lucide="file-text" class="w-3.5 h-3.5"></i> SPT PDF
+            </button>
+            <button id="btnPreviewSourceMaster" onclick="PreviewController.setSource('master')" class="nb-btn bg-white px-2.5 py-1 text-xs font-bold inline-flex items-center gap-1">
+              <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i> <span id="btnPreviewMasterText">Master DOCX (A4)</span>
+            </button>
+            <button id="btnPreviewSourceLive" onclick="PreviewController.setSource('live')" class="nb-btn bg-white px-2.5 py-1 text-xs font-bold inline-flex items-center gap-1">
+              <i data-lucide="file-check-2" class="w-3.5 h-3.5"></i> Live Laporan
+            </button>
+            <button id="btnPreviewSourceFinal" type="button" disabled onclick="PdfExporter.action(true)" class="nb-btn bg-white px-2.5 py-1 text-xs font-bold inline-flex items-center gap-1"><i data-lucide="file-text" class="w-3.5 h-3.5"></i> PDF Final</button>
+          </div>
+
+          <!-- Page & Zoom Controls -->
+          <div class="flex flex-wrap items-center gap-1.5">
+            <!-- PDF Page Nav -->
+            <div id="pdfPageNavGroup" class="hidden items-center gap-1 bg-warmbg nb-border rounded-[8px] px-1.5 py-0.5 text-xs font-mono">
+              <button onclick="PreviewController.prevPage()" title="Halaman Sebelumnya" class="p-1 hover:bg-white rounded">
+                <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
+              </button>
+              <span id="pdfPageIndicator" class="px-1 font-bold">1 / 1</span>
+              <button onclick="PreviewController.nextPage()" title="Halaman Berikutnya" class="p-1 hover:bg-white rounded">
+                <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+
+            <!-- Zoom Controls -->
+            <div class="flex items-center gap-1 bg-warmbg nb-border rounded-[8px] px-1.5 py-0.5 text-xs font-mono">
+              <button onclick="PreviewController.zoomOut()" title="Perkecil (Zoom Out)" class="p-1 hover:bg-white rounded">
+                <i data-lucide="zoom-out" class="w-3.5 h-3.5"></i>
+              </button>
+              <span id="zoomLevelLabel" class="px-1 font-bold min-w-[44px] text-center">100%</span>
+              <button onclick="PreviewController.zoomIn()" title="Perbesar (Zoom In)" class="p-1 hover:bg-white rounded">
+                <i data-lucide="zoom-in" class="w-3.5 h-3.5"></i>
+              </button>
+              <button onclick="PreviewController.fitToWidth()" title="Sesuaikan Lebar (Fit to Width)" class="px-1.5 py-0.5 hover:bg-white rounded text-[10px] font-bold border-l border-ink/30 ml-0.5">
+                FIT
+              </button>
+            </div>
+
+            <!-- Refresh & Fullscreen -->
+            <button onclick="AppController.refreshPreview()" title="Refresh Preview" class="nb-btn bg-white p-1.5">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+            </button>
+            <button id="btnToggleFullscreen" onclick="PreviewController.toggleFullscreen()" title="Layar Penuh" class="nb-btn bg-white p-1.5">
+              <i data-lucide="maximize" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- DOCX Disclaimer Bar (Only visible when viewing Master DOCX) -->
+        <div id="docxPreviewDisclaimer" class="hidden bg-sage/35 border-b-[1.5px] border-ink px-3 py-1.5 text-[11px] flex items-center gap-2 shrink-0">
+          <i data-lucide="alert-circle" class="w-3.5 h-3.5 shrink-0"></i>
+          <span><strong>Pratinjau Dasar DOCX:</strong> Menampilkan ekstraksi struktur teks & tabel dasar. Tata letak margin, header/footer kompleks, dan spasi presisi tetap mengikuti file Master Word asli saat di-generate.</span>
+        </div>
+
+        <!-- Live Report Disclaimer Bar (Only visible when viewing Live Laporan) -->
+        <div id="livePreviewDisclaimer" class="hidden bg-softpink/35 border-b-[1.5px] border-ink px-3 py-1.5 text-[11px] flex items-center justify-between gap-2 shrink-0">
+          <div class="flex items-center gap-2">
+            <i data-lucide="eye" class="w-3.5 h-3.5 shrink-0"></i>
+            <span><strong>Live Report Preview (HTML):</strong> Pratinjau interaktif dari data laporan aktual (<span id="livePreviewPageSpecBadge" class="font-mono font-bold">F4 Portrait</span>). PDF & DOCX aktif. Live HTML bersifat indikatif; pilih PDF Final untuk halaman cetak sebenarnya.</span>
+          </div>
+        </div>
+
+        <!-- Preview Viewport Area -->
+        <div id="previewViewport" class="flex-1 bg-[#E5E2D9] overflow-auto p-4 sm:p-6 flex flex-col items-center justify-start relative">
+          
+          <!-- Empty State -->
+          <div id="previewEmptyState" class="my-auto max-w-sm text-center p-6 nb-card-ivory">
+            <div class="w-12 h-12 mx-auto mb-3 rounded-[10px] bg-mutedblue nb-border flex items-center justify-center">
+              <i data-lucide="eye-off" class="w-6 h-6 text-ink"></i>
+            </div>
+            <h3 id="previewEmptyTitle" class="text-sm font-extrabold mb-1">Dokumen SPT Belum Dimuat</h3>
+            <p id="previewEmptyDesc" class="text-xs text-ink/75 mb-4">Silakan unggah file PDF SPT pada panel Step 01 untuk melihat pratinjau halaman di sini.</p>
+            <button id="previewEmptyActionBtn" onclick="document.getElementById('sptFileInput').click()" class="nb-btn bg-mutedblue px-3.5 py-1.5 text-xs font-extrabold inline-flex items-center gap-1.5">
+              <i data-lucide="upload" class="w-3.5 h-3.5"></i> Unggah PDF SPT
+            </button>
+          </div>
+
+          <!-- PDF Canvas Container -->
+          <div id="pdfCanvasWrapper" class="hidden shadow-nb bg-white nb-border origin-top transition-transform">
+            <canvas id="pdfRenderCanvas" class="block"></canvas>
+          </div>
+
+          <!-- DOCX HTML Preview Container -->
+          <div id="docxHtmlWrapper" class="hidden bg-white nb-border shadow-nb p-6 sm:p-10 docx-render-area origin-top transition-all" style="width: 794px; min-height: 1123px;">
+            <div id="docxHtmlContent"></div>
+          </div>
+          <div id="liveReportFrame" class="hidden"><div id="liveReportWrapper" class="bg-white nb-border shadow-nb live-report-sheet"><div id="liveReportContent"></div></div></div>
+
+        </div>
+
+        <!-- Preview Status Footer -->
+        <div class="bg-ivory border-t-[1.5px] border-ink px-3 py-1.5 flex items-center justify-between text-[11px] font-mono shrink-0">
+          <span id="previewFooterInfo" class="truncate">Mode: Pratinjau Dokumen</span>
+          <span class="text-ink/70">OFFICE TOOLKIT RENDERER</span>
+        </div>
+      </aside>
+
+    </div>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- CENTRALIZED SETTINGS MODAL (MANUAL SAVE ARCHITECTURE)                 -->
+  <!-- ===================================================================== -->
+  <div id="settingsModalBackdrop" class="hidden fixed inset-0 z-50 bg-ink/60 flex items-center justify-center p-2 sm:p-4">
+    <div class="bg-ivory nb-border shadow-nb-lg rounded-[14px] w-full max-w-5xl h-[92vh] sm:h-[85vh] flex flex-col overflow-hidden">
+      
+      <!-- Modal Top Header -->
+      <div class="bg-white border-b-[1.5px] border-ink px-4 py-3 flex items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-[8px] bg-lavender nb-border flex items-center justify-center">
+            <i data-lucide="sliders" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h2 class="text-sm sm:text-base font-extrabold leading-tight">Settings Terpusat — Modul 04</h2>
+            <p class="text-[11px] font-mono text-ink/70">BIRO PEREKONOMIAN SETDA PROV. JATENG</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <div id="settingsSaveStatusPill" class="px-2.5 py-1 rounded-[8px] nb-border bg-sage text-[11px] font-mono font-bold flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-ink"></span>
+            <span id="settingsSaveStatusText">Tersimpan</span>
+          </div>
+          <button type="button" onclick="SettingsController.requestCloseModal()" title="Tutup Settings" class="nb-btn bg-white p-1.5">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Modal Body (Sidebar + Active Panel) -->
+      <div class="flex-1 flex flex-col md:flex-row overflow-hidden">
+        
+        <!-- Settings Navigation Sidebar -->
+        <aside class="w-full md:w-64 bg-warmbg border-b-[1.5px] md:border-b-0 md:border-r-[1.5px] border-ink p-2.5 overflow-x-auto md:overflow-y-auto shrink-0">
+          <div class="flex md:flex-col gap-1.5 min-w-max md:min-w-0">
+            <button type="button" data-stab="master" onclick="SettingsController.switchTab('master')" class="settings-tab-btn nb-btn bg-lavender px-3 py-2 text-left text-xs font-extrabold flex items-center gap-2">
+              <span class="font-mono text-[10px]">01</span> Master Laporan
+            </button>
+            <button type="button" data-stab="employees" onclick="SettingsController.switchTab('employees')" class="settings-tab-btn nb-btn bg-white px-3 py-2 text-left text-xs font-bold flex items-center gap-2">
+              <span class="font-mono text-[10px]">02</span> Database Pegawai
+            </button>
+            <button type="button" data-stab="signer" onclick="SettingsController.switchTab('signer')" class="settings-tab-btn nb-btn bg-white px-3 py-2 text-left text-xs font-bold flex items-center gap-2">
+              <span class="font-mono text-[10px]">03</span> Penandatangan Laporan
+            </button>
+            <button type="button" data-stab="defaults" onclick="SettingsController.switchTab('defaults')" class="settings-tab-btn nb-btn bg-white px-3 py-2 text-left text-xs font-bold flex items-center gap-2">
+              <span class="font-mono text-[10px]">04</span> Default Laporan
+            </button>
+            <button type="button" data-stab="format" onclick="SettingsController.switchTab('format')" class="settings-tab-btn nb-btn bg-white px-3 py-2 text-left text-xs font-bold flex items-center gap-2">
+              <span class="font-mono text-[10px]">05</span> Format Dokumen
+            </button>
+            <button type="button" data-stab="ai" onclick="SettingsController.switchTab('ai')" class="settings-tab-btn nb-btn bg-white px-3 py-2 text-left text-xs font-bold flex items-center gap-2">
+              <span class="font-mono text-[10px]">06</span> AI Configuration
+            </button>
+            <button type="button" data-stab="system" onclick="SettingsController.switchTab('system')" class="settings-tab-btn nb-btn bg-white px-3 py-2 text-left text-xs font-bold flex items-center gap-2">
+              <span class="font-mono text-[10px]">07</span> Sistem & Backend
+            </button>
+          </div>
+        </aside>
+
+        <!-- Settings Tab Panels Container -->
+        <div class="flex-1 p-4 sm:p-5 overflow-y-auto bg-ivory">
+          
+          <!-- TAB 01: MASTER LAPORAN (DUAL A4 & F4 INDEPENDENT SLOTS) -->
+          <div id="stab-master" class="settings-tab-panel space-y-4">
+            <div class="border-b-[1.5px] border-ink pb-2">
+              <span class="text-[10px] font-mono font-bold bg-sage px-2 py-0.5 rounded nb-border">01 — MASTER LAPORAN (A4 & F4)</span>
+              <h3 class="text-base font-extrabold mt-1">Template Master Word Independen</h3>
+              <p class="text-xs text-ink/75">Kelola file Master Word (.docx) secara terpisah untuk ukuran kertas <strong>A4 Portrait</strong> dan <strong>F4 Portrait</strong>.</p>
+            </div>
+
+            <input type="file" id="masterDocxInputA4" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="hidden">
+            <input type="file" id="masterDocxInputF4" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="hidden">
+
+            <!-- SLOT 1: MASTER LAPORAN A4 -->
+            <div class="nb-card p-4 bg-white space-y-3">
+              <div class="flex items-center justify-between gap-2 pb-2 border-b border-ink/20">
+                <div class="flex items-center gap-2">
+                  <span class="px-2 py-0.5 rounded bg-mutedblue nb-border text-[11px] font-mono font-extrabold">A4 PORTRAIT</span>
+                  <h4 class="text-xs sm:text-sm font-extrabold">MASTER LAPORAN A4</h4>
+                </div>
+                <span class="text-[11px] font-mono text-ink/70">210 × 297 mm</span>
+              </div>
+
+              <!-- Empty State A4 -->
+              <div id="settingsMasterEmptyBoxA4" class="border-2 border-dashed border-ink rounded-[10px] bg-ivory p-4 text-center">
+                <p class="text-xs font-bold mb-1">Belum Ada Template Laperdin A4.docx</p>
+                <p class="text-[11px] text-ink/70 mb-2.5">Unggah master template Word ukuran A4 Portrait (210 × 297 mm).</p>
+                <button type="button" onclick="document.getElementById('masterDocxInputA4').click()" class="nb-btn bg-sage px-3.5 py-1.5 text-xs font-extrabold inline-flex items-center gap-1.5">
+                  <i data-lucide="upload" class="w-3.5 h-3.5"></i> Import Template Laperdin A4.docx
+                </button>
+              </div>
+
+              <!-- Loaded State A4 -->
+              <div id="settingsMasterLoadedBoxA4" class="hidden space-y-2.5">
+                <div class="flex items-start gap-2.5 p-2.5 rounded-[8px] bg-ivory nb-border">
+                  <div class="w-9 h-9 rounded-[8px] bg-sage nb-border flex items-center justify-center shrink-0">
+                    <i data-lucide="file-check" class="w-4 h-4"></i>
+                  </div>
+                  <div class="min-w-0">
+                    <span class="text-[10px] font-mono font-bold bg-sage px-1.5 py-0.5 rounded nb-border">TERSEDIA • A4 PORTRAIT</span>
+                    <div id="settingsMasterFileNameA4" class="text-xs sm:text-sm font-extrabold truncate mt-1">Template_Laperdin_A4.docx</div>
+                    <div id="settingsMasterMetaA4" class="text-[11px] font-mono text-ink/75 mt-0.5">Dimensi: 210 × 297 mm • Ukuran: 0 KB</div>
+                  </div>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  <button type="button" onclick="SettingsController.previewMasterSlot('A4')" class="nb-btn bg-mutedblue px-3 py-1.5 text-xs font-bold inline-flex items-center gap-1.5">
+                    <i data-lucide="eye" class="w-3.5 h-3.5"></i> Preview Master A4
+                  </button>
+                  <button type="button" onclick="document.getElementById('masterDocxInputA4').click()" class="nb-btn bg-lavender px-3 py-1.5 text-xs font-bold inline-flex items-center gap-1.5">
+                    <i data-lucide="repeat" class="w-3.5 h-3.5"></i> Ganti Master A4
+                  </button>
+                  <button type="button" onclick="SettingsController.confirmRemoveDraftMaster('A4')" class="nb-btn bg-warmbg px-3 py-1.5 text-xs font-bold inline-flex items-center gap-1.5">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Hapus Master A4
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- SLOT 2: MASTER LAPORAN F4 -->
+            <div class="nb-card p-4 bg-white space-y-3">
+              <div class="flex items-center justify-between gap-2 pb-2 border-b border-ink/20">
+                <div class="flex items-center gap-2">
+                  <span class="px-2 py-0.5 rounded bg-sage nb-border text-[11px] font-mono font-extrabold">F4 PORTRAIT</span>
+                  <h4 class="text-xs sm:text-sm font-extrabold">MASTER LAPORAN F4</h4>
+                </div>
+                <span class="text-[11px] font-mono text-ink/70">215.9 × 330.2 mm</span>
+              </div>
+
+              <!-- Empty State F4 -->
+              <div id="settingsMasterEmptyBoxF4" class="border-2 border-dashed border-ink rounded-[10px] bg-ivory p-4 text-center">
+                <p class="text-xs font-bold mb-1">Belum Ada Template Laperdin F4.docx</p>
+                <p class="text-[11px] text-ink/70 mb-2.5">Unggah master template Word ukuran F4 Portrait (215.9 × 330.2 mm).</p>
+                <button type="button" onclick="document.getElementById('masterDocxInputF4').click()" class="nb-btn bg-sage px-3.5 py-1.5 text-xs font-extrabold inline-flex items-center gap-1.5">
+                  <i data-lucide="upload" class="w-3.5 h-3.5"></i> Import Template Laperdin F4.docx
+                </button>
+              </div>
+
+              <!-- Loaded State F4 -->
+              <div id="settingsMasterLoadedBoxF4" class="hidden space-y-2.5">
+                <div class="flex items-start gap-2.5 p-2.5 rounded-[8px] bg-ivory nb-border">
+                  <div class="w-9 h-9 rounded-[8px] bg-sage nb-border flex items-center justify-center shrink-0">
+                    <i data-lucide="file-check" class="w-4 h-4"></i>
+                  </div>
+                  <div class="min-w-0">
+                    <span class="text-[10px] font-mono font-bold bg-sage px-1.5 py-0.5 rounded nb-border">TERSEDIA • F4 PORTRAIT</span>
+                    <div id="settingsMasterFileNameF4" class="text-xs sm:text-sm font-extrabold truncate mt-1">Template_Laperdin_F4.docx</div>
+                    <div id="settingsMasterMetaF4" class="text-[11px] font-mono text-ink/75 mt-0.5">Dimensi: 215.9 × 330.2 mm • Ukuran: 0 KB</div>
+                  </div>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  <button type="button" onclick="SettingsController.previewMasterSlot('F4')" class="nb-btn bg-mutedblue px-3 py-1.5 text-xs font-bold inline-flex items-center gap-1.5">
+                    <i data-lucide="eye" class="w-3.5 h-3.5"></i> Preview Master F4
+                  </button>
+                  <button type="button" onclick="document.getElementById('masterDocxInputF4').click()" class="nb-btn bg-lavender px-3 py-1.5 text-xs font-bold inline-flex items-center gap-1.5">
+                    <i data-lucide="repeat" class="w-3.5 h-3.5"></i> Ganti Master F4
+                  </button>
+                  <button type="button" onclick="SettingsController.confirmRemoveDraftMaster('F4')" class="nb-btn bg-warmbg px-3 py-1.5 text-xs font-bold inline-flex items-center gap-1.5">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Hapus Master F4
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 02: DATABASE PEGAWAI (ACTIVE SHEETJS ENGINE IN PHASE 02) -->
+          <div id="stab-employees" class="hidden settings-tab-panel space-y-4">
+            <div class="border-b-[1.5px] border-ink pb-2">
+              <span class="text-[10px] font-mono font-bold bg-sage px-2 py-0.5 rounded nb-border">02 — DATABASE PEGAWAI (AKTIF)</span>
+              <h3 class="text-base font-extrabold mt-1">Database Pegawai Biro Perekonomian</h3>
+              <p class="text-xs text-ink/75">Impor daftar pegawai (.xlsx, .xls, .csv) sebagai referensi pencocokan NIP, Pangkat/Golongan, dan Jabatan saat ekstraksi SPT.</p>
+            </div>
+
+            <input type="file" id="employeeDbFileInput" accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv" class="hidden">
+
+            <div class="nb-card p-4 space-y-3">
+              <!-- Database Metadata & Action Buttons -->
+              <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-ink/20">
+                <div class="space-y-0.5 text-xs font-mono">
+                  <div>
+                    Jumlah Pegawai: <strong id="empDbCountBadge" class="bg-sage px-2 py-0.5 rounded nb-border">0 PEGAWAI</strong>
+                  </div>
+                  <div id="empDbFileMeta" class="text-[11px] text-ink/75">
+                    File: Belum diimpor • Tanggal Impor: -
+                  </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <button type="button" id="btnEmpDbImport" onclick="document.getElementById('employeeDbFileInput').click()" class="nb-btn bg-sage px-3 py-1.5 text-xs font-extrabold inline-flex items-center gap-1.5">
+                    <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i> <span id="btnEmpDbImportLabel">Import Excel / CSV</span>
+                  </button>
+                  <button type="button" id="btnEmpDbClear" onclick="SettingsController.confirmClearDraftEmployeeDb()" class="hidden nb-btn bg-warmbg px-3 py-1.5 text-xs font-bold inline-flex items-center gap-1.5">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Hapus Database
+                  </button>
+                </div>
+              </div>
+
+              <!-- Search Input -->
+              <div class="relative">
+                <input type="text" id="empDbSearchInput" oninput="SettingsController.renderEmployeeTable()" placeholder="Cari berdasarkan Nama Lengkap, NIP, Pangkat/Golongan, atau Jabatan..." class="nb-input w-full text-xs">
+              </div>
+
+              <!-- Employee Table -->
+              <div class="overflow-x-auto nb-border rounded-[8px] max-h-72">
+                <table class="w-full text-left text-xs">
+                  <thead class="bg-warmbg border-b-[1.5px] border-ink font-mono sticky top-0">
+                    <tr>
+                      <th class="p-2.5 w-10">No</th>
+                      <th class="p-2.5">Nama Lengkap</th>
+                      <th class="p-2.5">NIP</th>
+                      <th class="p-2.5">Pangkat/Golongan</th>
+                      <th class="p-2.5">Jabatan</th>
+                    </tr>
+                  </thead>
+                  <tbody id="empDbTableBody">
+                    <tr>
+                      <td colspan="5" class="p-6 text-center text-ink/65 font-mono">
+                        Belum ada data pegawai. Silakan impor file Excel (.xlsx/.xls) atau CSV.
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <div class="p-2.5 rounded bg-ivory nb-border text-[11px] text-ink/80">
+                <strong>Catatan:</strong> NIP disimpan utuh sebagai teks (<em>string</em>) agar 18 digit tidak terpotong. Perubahan database baru permanen setelah menekan tombol <strong>Simpan</strong> di bawah.
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 03: PENANDATANGAN LAPORAN -->
+          <div id="stab-signer" class="hidden settings-tab-panel space-y-4">
+            <div class="border-b-[1.5px] border-ink pb-2">
+              <span class="text-[10px] font-mono font-bold bg-lavender px-2 py-0.5 rounded nb-border">03 — PENANDATANGAN LAPORAN</span>
+              <h3 class="text-base font-extrabold mt-1">Pejabat Penandatangan Default</h3>
+              <p class="text-xs text-ink/75">Data pejabat atau ketua tim yang menandatangani laporan pelaksanaan tugas.</p>
+            </div>
+
+            <div class="nb-card p-4 space-y-3">
+              <div>
+                <label class="block text-xs font-bold mb-1">Nama Lengkap & Gelar</label>
+                <input type="text" id="setSignerName" oninput="SettingsController.updateDraftField('signer', 'name', this.value)" placeholder="Contoh: Drs. Ahmad Suryono, M.Si" class="nb-input w-full">
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-bold mb-1">NIP</label>
+                  <input type="text" id="setSignerNip" oninput="SettingsController.updateDraftField('signer', 'nip', this.value)" placeholder="19750101 200003 1 001" class="nb-input w-full font-mono text-xs">
+                </div>
+                <div>
+                  <label class="block text-xs font-bold mb-1">Pangkat / Golongan</label>
+                  <input type="text" id="setSignerRank" oninput="SettingsController.updateDraftField('signer', 'rank', this.value)" placeholder="Pembina Tingkat I (IV/b)" class="nb-input w-full">
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-bold mb-1">Jabatan</label>
+                <input type="text" id="setSignerPosition" oninput="SettingsController.updateDraftField('signer', 'position', this.value)" placeholder="Kepala Bagian / Ketua Tim Kerja..." class="nb-input w-full">
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 04: DEFAULT LAPORAN -->
+          <div id="stab-defaults" class="hidden settings-tab-panel space-y-4">
+            <div class="border-b-[1.5px] border-ink pb-2">
+              <span class="text-[10px] font-mono font-bold bg-lavender px-2 py-0.5 rounded nb-border">04 — DEFAULT LAPORAN</span>
+              <h3 class="text-base font-extrabold mt-1">Nilai Bawaan Identitas Laporan</h3>
+              <p class="text-xs text-ink/75">Konfigurasi baku instansi dan parameter generasi narasi.</p>
+            </div>
+
+            <div class="nb-card p-4 space-y-3">
+              <div>
+                <label class="block text-xs font-bold mb-1">Nama Instansi</label>
+                <input type="text" id="setDefInstitution" oninput="SettingsController.updateDraftField('defaults', 'institutionName', this.value)" class="nb-input w-full">
+              </div>
+              <div>
+                <label class="block text-xs font-bold mb-1">Nama Unit Kerja</label>
+                <input type="text" id="setDefUnit" oninput="SettingsController.updateDraftField('defaults', 'unitName', this.value)" class="nb-input w-full">
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-bold mb-1">Tempat Penerbitan Laporan</label>
+                  <input type="text" id="setDefCity" oninput="SettingsController.updateDraftField('defaults', 'reportCity', this.value)" placeholder="Semarang" class="nb-input w-full">
+                </div>
+                <div>
+                  <label class="block text-xs font-bold mb-1">Default Jumlah Paragraf Narasi</label>
+                  <select id="setDefParagraphs" onchange="SettingsController.updateDraftField('defaults', 'defaultParagraphs', parseInt(this.value, 10))" class="nb-input w-full font-mono">
+                    <option value="2">2 Paragraf (Ringkas)</option>
+                    <option value="3">3 Paragraf (Standar)</option>
+                    <option value="4">4 Paragraf (Mendalam)</option>
+                    <option value="5">5 Paragraf (Komprehensif)</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 05: FORMAT DOKUMEN -->
+          <div id="stab-format" class="hidden settings-tab-panel space-y-4">
+            <div class="border-b-[1.5px] border-ink pb-2">
+              <span class="text-[10px] font-mono font-bold bg-lavender px-2 py-0.5 rounded nb-border">05 — FORMAT DOKUMEN</span>
+              <h3 class="text-base font-extrabold mt-1">Default Ukuran Kertas & Tata Letak</h3>
+              <p class="text-xs text-ink/75">Pilih ukuran kertas bawaan saat aplikasi dibuka. Dapat diubah kapan saja pada Step 01 tanpa menghapus data isian.</p>
+            </div>
+
+            <div class="nb-card p-4 space-y-3">
+              <div>
+                <label class="block text-xs font-bold mb-2">Ukuran Kertas Default</label>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <label class="nb-border rounded-[10px] p-3 bg-ivory flex items-start gap-2.5 cursor-pointer hover:bg-lavender/25">
+                    <input type="radio" name="setPaperSize" value="F4" onchange="SettingsController.updateDraftField('format', 'paperSize', this.value)" class="mt-1 accent-ink">
+                    <div>
+                      <span class="text-xs font-extrabold block">F4 Portrait (215.9 × 330.2 mm)</span>
+                      <span class="text-[11px] text-ink/70">Standar naskah dinas Pemerintah Provinsi Jawa Tengah.</span>
+                    </div>
+                  </label>
+                  <label class="nb-border rounded-[10px] p-3 bg-ivory flex items-start gap-2.5 cursor-pointer hover:bg-lavender/25">
+                    <input type="radio" name="setPaperSize" value="A4" onchange="SettingsController.updateDraftField('format', 'paperSize', this.value)" class="mt-1 accent-ink">
+                    <div>
+                      <span class="text-xs font-extrabold block">A4 Portrait (210 × 297 mm)</span>
+                      <span class="text-[11px] text-ink/70">Ukuran standar internasional ISO.</span>
+                    </div>
+                  </label>
+                </div>
+              </div>
+
+              <div class="pt-2 border-t border-ink/20">
+                <label class="flex items-center gap-2.5 cursor-pointer">
+                  <input type="checkbox" id="setFollowMasterStyle" onchange="SettingsController.updateDraftField('format', 'followMasterStyle', this.checked)" class="w-4 h-4 accent-ink">
+                  <span class="text-xs font-bold">Pertahankan orientasi portrait, margin, font, dan format asli masing-masing master</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 06: AI CONFIGURATION -->
+          <div id="stab-ai" class="hidden settings-tab-panel space-y-4">
+            <div class="border-b-[1.5px] border-ink pb-2">
+              <span class="text-[10px] font-mono font-bold bg-softpink px-2 py-0.5 rounded nb-border">06 — AI CONFIGURATION</span>
+              <h3 class="text-base font-extrabold mt-1">Pengaturan prompt narasi</h3>
+Atur gaya bahasa dan jumlah paragraf untuk penyusunan prompt.
+            </div>
+
+            <div class="nb-card p-4 space-y-3 text-xs">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 font-mono">
+                <div class="p-2.5 rounded-[9px] bg-warmbg nb-border flex items-center justify-between gap-2">
+                  <span class="font-bold">Mode narasi</span>
+                  <span id="settingsAiBackendStatus" class="font-bold bg-mustard px-2 py-0.5 rounded nb-border">BELUM TERHUBUNG</span>
+                </div>
+                <div class="p-2.5 rounded-[9px] bg-warmbg nb-border flex items-center justify-between gap-2">
+                  <span class="font-bold">Konfigurasi AI</span>
+                  <span id="settingsAiConfigStatus" class="font-bold bg-softpink px-2 py-0.5 rounded nb-border">PHASE 04B — BELUM TERHUBUNG</span>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                <div>
+                  <label class="block text-xs font-bold mb-1">Default Jumlah Paragraf AI</label>
+                  <select id="setAiDefaultParagraphs" onchange="SettingsController.updateDraftField('ai', 'defaultParagraphs', parseInt(this.value, 10))" class="nb-input w-full font-bold">
+                    <option value="1">1 Paragraf</option>
+                    <option value="2">2 Paragraf</option>
+                    <option value="3">3 Paragraf</option>
+                    <option value="4">4 Paragraf</option>
+                    <option value="5">5 Paragraf</option>
+                    <option value="6">6 Paragraf</option>
+                    <option value="7">7 Paragraf</option>
+                    <option value="8">8 Paragraf (Default)</option>
+                    <option value="9">9 Paragraf</option>
+                    <option value="10">10 Paragraf</option>
+                    <option value="11">11 Paragraf</option>
+                    <option value="12">12 Paragraf</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-bold mb-1">Default Gaya Bahasa</label>
+                  <select id="setAiDefaultWritingStyle" onchange="SettingsController.updateDraftField('ai', 'defaultWritingStyle', this.value)" class="nb-input w-full font-bold">
+                    <option value="Kedinasan Standar">Kedinasan Standar</option>
+                    <option value="Kedinasan Pimpinan">Kedinasan Pimpinan (Default)</option>
+                    <option value="Formal Analitis">Formal Analitis</option>
+                    <option value="Formal Ringkas">Formal Ringkas</option>
+                    <option value="Formal Deskriptif">Formal Deskriptif</option>
+                    <option value="Formal Teknis">Formal Teknis</option>
+                  </select>
+                </div>
+              </div>
+
+              <div hidden style="display:none" class="pt-1">
+                <label class="flex items-start gap-2.5 p-3 rounded-[9px] bg-ivory nb-border cursor-pointer">
+                  <input type="checkbox" id="setAiDefaultSmartResearch" onchange="SettingsController.updateDraftField('ai', 'enableSmartResearch', this.checked)" class="w-4 h-4 mt-0.5 accent-ink shrink-0">
+                  <div>
+                    <span class="text-xs font-extrabold block">Aktifkan Smart Research secara default</span>
+                    <span class="text-[11px] text-ink/75">Otomatis mencari referensi kebijakan dan berita resmi terkait kegiatan saat generate narasi.</span>
+                  </div>
+                </label>
+              </div>
+
+              <div class="p-3.5 rounded-[9px] bg-ivory nb-border text-xs space-y-1.5 leading-relaxed">
+                <p class="font-bold flex items-center gap-1.5">
+                  <i data-lucide="shield-check" class="w-4 h-4"></i> Kebijakan Keamanan API Key:
+                </p>
+                <p>
+Prompt dibuat di browser. Hapus informasi rahasia sebelum menyalinnya ke layanan AI pilihan Anda.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 07: SISTEM & BACKEND -->
+          <div id="stab-system" class="hidden settings-tab-panel space-y-4">
+            <div class="border-b-[1.5px] border-ink pb-2">
+              <span class="text-[10px] font-mono font-bold bg-lavender px-2 py-0.5 rounded nb-border">07 — SISTEM & BACKEND</span>
+              <h3 class="text-base font-extrabold mt-1">Diagnostik Penyimpanan & Cadangan Konfigurasi</h3>
+              <p class="text-xs text-ink/75">Kelola penyimpanan lokal IndexedDB, ekspor/impor JSON, dan reset sistem.</p>
+            </div>
+
+            <div class="nb-card p-4 space-y-3 text-xs">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 font-mono">
+                <div class="p-2.5 rounded bg-warmbg nb-border">
+                  <span class="text-[10px] text-ink/65 block">VERSI APLIKASI</span>
+                  <strong>v1.0.0-phase01 (Modul 04)</strong>
+                </div>
+                <div class="p-2.5 rounded bg-warmbg nb-border">
+                  <span class="text-[10px] text-ink/65 block">STATUS INDEXEDDB</span>
+                  <strong id="settingsIdbDiagnostic">TERHUBUNG</strong>
+                </div>
+              </div>
+
+              <!-- Export / Import JSON -->
+              <div class="pt-3 border-t border-ink/20">
+                <h4 class="font-extrabold mb-1">Cadangan Pengaturan (JSON)</h4>
+                <p class="text-[11px] text-ink/75 mb-2.5">
+                  Ekspor konfigurasi teks (penandatangan, default laporan, format kertas) ke file JSON. <em>Catatan: File biner Master DOCX disimpan terpisah sebagai file cadangan asli.</em>
+                </p>
+                <div class="flex flex-wrap gap-2">
+                  <button type="button" onclick="SettingsController.exportSettingsJson()" class="nb-btn bg-lavender px-3 py-1.5 text-xs font-bold inline-flex items-center gap-1.5">
+                    <i data-lucide="download" class="w-3.5 h-3.5"></i> Export Settings JSON
+                  </button>
+                  <input type="file" id="importSettingsJsonInput" accept="application/json,.json" class="hidden">
+                  <button type="button" onclick="document.getElementById('importSettingsJsonInput').click()" class="nb-btn bg-white px-3 py-1.5 text-xs font-bold inline-flex items-center gap-1.5">
+                    <i data-lucide="upload" class="w-3.5 h-3.5"></i> Import Settings JSON
+                  </button>
+                </div>
+              </div>
+
+              <!-- Factory Reset Config -->
+              <div class="pt-3 border-t border-ink/20">
+                <h4 class="font-extrabold text-ink mb-1">Reset Konfigurasi Permanen</h4>
+                <p class="text-[11px] text-ink/75 mb-2.5">Mengembalikan seluruh pengaturan dan menghapus master template dari IndexedDB.</p>
+                <button type="button" onclick="SettingsController.confirmFactoryReset()" class="nb-btn bg-warmbg px-3 py-1.5 text-xs font-bold inline-flex items-center gap-1.5">
+                  <i data-lucide="alert-triangle" class="w-3.5 h-3.5"></i> Reset Konfigurasi ke Bawaan
+                </button>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Modal Manual Save Footer -->
+      <div class="bg-white border-t-[1.5px] border-ink px-4 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <div class="text-[11px] font-mono text-ink/75">
+          Perubahan hanya tersimpan permanen jika menekan tombol <strong>Simpan</strong>.
+        </div>
+        <div class="flex items-center gap-2.5 ml-auto">
+          <button type="button" id="btnSettingsSave" onclick="SettingsController.saveDraft()" class="nb-btn bg-sage px-4 py-2 text-xs sm:text-sm font-extrabold inline-flex items-center gap-1.5">
+            <i data-lucide="save" class="w-4 h-4"></i>
+            <span>Simpan</span>
+          </button>
+          <button type="button" id="btnSettingsSaveAndClose" onclick="SettingsController.saveAndClose()" class="nb-btn bg-lavender px-4 py-2 text-xs sm:text-sm font-extrabold inline-flex items-center gap-1.5">
+            <i data-lucide="check-circle" class="w-4 h-4"></i>
+            <span>Selesai & Tutup</span>
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- UNSAVED CHANGES GUARD DIALOG (3 OPTIONS)                              -->
+  <!-- ===================================================================== -->
+  <div id="unsavedGuardModal" class="hidden fixed inset-0 z-[70] bg-ink/65 flex items-center justify-center p-4">
+    <div class="nb-card bg-ivory max-w-md w-full p-5 space-y-4">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-[9px] bg-lavender nb-border flex items-center justify-center shrink-0">
+          <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h3 class="text-base font-extrabold">Perubahan Belum Disimpan</h3>
+          <p class="text-xs text-ink/80 mt-1 leading-relaxed">
+            Anda memiliki perubahan pengaturan pada <em>draft</em> yang belum disimpan ke IndexedDB. Apa yang ingin Anda lakukan?
+          </p>
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-2 pt-2">
+        <button type="button" onclick="SettingsController.guardSaveAndClose()" class="nb-btn bg-sage w-full py-2.5 px-3 text-xs font-extrabold flex items-center justify-center gap-2">
+          <i data-lucide="save" class="w-4 h-4"></i> Simpan & Tutup
+        </button>
+        <button type="button" onclick="SettingsController.guardDiscardAndClose()" class="nb-btn bg-softpink w-full py-2.5 px-3 text-xs font-extrabold flex items-center justify-center gap-2">
+          <i data-lucide="trash-2" class="w-4 h-4"></i> Buang Perubahan
+        </button>
+        <button type="button" onclick="SettingsController.guardContinueEditing()" class="nb-btn bg-white w-full py-2.5 px-3 text-xs font-bold flex items-center justify-center gap-2">
+          <i data-lucide="arrow-left" class="w-4 h-4"></i> Kembali Mengedit
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- GENERAL CONFIRMATION DIALOG (Replaces native confirm())               -->
+  <!-- ===================================================================== -->
+  <div id="confirmDialogModal" class="hidden fixed inset-0 z-[75] bg-ink/65 flex items-center justify-center p-4">
+    <div class="nb-card bg-ivory max-w-md w-full p-5 space-y-4">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-[9px] bg-softpink nb-border flex items-center justify-center shrink-0">
+          <i data-lucide="help-circle" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h3 id="confirmDialogTitle" class="text-base font-extrabold">Konfirmasi Tindakan</h3>
+          <p id="confirmDialogMessage" class="text-xs text-ink/80 mt-1 leading-relaxed">Apakah Anda yakin ingin melanjutkan?</p>
+        </div>
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button type="button" id="confirmDialogCancelBtn" class="nb-btn bg-white px-4 py-2 text-xs font-bold">Batal</button>
+        <button type="button" id="confirmDialogAcceptBtn" class="nb-btn bg-softpink px-4 py-2 text-xs font-extrabold">Ya, Lanjutkan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- RAW SPT EXTRACTED TEXT VIEWER MODAL                                   -->
+  <!-- ===================================================================== -->
+  <div id="rawSptTextModal" class="hidden fixed inset-0 z-[72] bg-ink/65 flex items-center justify-center p-3 sm:p-5">
+    <div class="nb-card bg-ivory max-w-3xl w-full h-[82vh] flex flex-col overflow-hidden">
+      <div class="bg-white border-b-[1.5px] border-ink px-4 py-3 flex items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-[8px] bg-mutedblue nb-border flex items-center justify-center">
+            <i data-lucide="file-text" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h3 class="text-sm font-extrabold">Teks Hasil Ekstraksi SPT PDF</h3>
+            <p id="rawSptTextMeta" class="text-[11px] font-mono text-ink/70">Metode: - • Halaman: 0</p>
+          </div>
+        </div>
+        <button type="button" onclick="document.getElementById('rawSptTextModal').classList.add('hidden')" class="nb-btn bg-white p-1.5">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="flex-1 p-4 overflow-y-auto bg-warmbg">
+        <pre id="rawSptTextContent" class="p-3.5 rounded-[10px] bg-white nb-border font-mono text-xs whitespace-pre-wrap leading-relaxed text-ink"></pre>
+      </div>
+      <div class="bg-white border-t-[1.5px] border-ink px-4 py-2.5 flex justify-end shrink-0">
+        <button type="button" onclick="document.getElementById('rawSptTextModal').classList.add('hidden')" class="nb-btn bg-mustard px-4 py-1.5 text-xs font-extrabold">
+          Tutup Pratinjau Teks
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- TOAST NOTIFICATION CONTAINER (Replaces native alert())                -->
+  <!-- ===================================================================== -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-[80] flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] pointer-events-none"></div>
+
+  <!-- ===================================================================== -->
+  <!-- JAVASCRIPT MODULAR ARCHITECTURE                                       -->
+  <!-- ===================================================================== -->
+  <script>
+    window.addEventListener('error', function(event) {
+      if (!event.message) return;
+      var status = document.getElementById('readinessStorageStatus');
+      if (!status || !status.textContent.includes('MEMERIKSA')) return;
+      var label = document.getElementById('libWarningText');
+      var banner = document.getElementById('libWarningBanner');
+      if (label) label.textContent = 'JavaScript startup: ' + event.message;
+      if (banner) banner.classList.remove('hidden');
+    });
+  </script>
+<dialog id="promptBox" style="margin:auto;width:min(92vw,610px);padding:22px;border:2px solid;border-radius:16px;background:#fffdf4">
+<strong>Periksa prompt narasi</strong>
+<p class="text-sm my-3">Hapus data pribadi atau rahasia. Salin ke layanan AI pilihan Anda, lalu periksa dan tempel hasilnya di Bagian VI.</p>
+<textarea class="nb-input w-full text-sm" rows="12" id="promptText"></textarea>
+<div class="flex gap-3 mt-3"><button class="nb-btn bg-sage px-3 py-2" id="copyPrompt">Salin prompt</button><button class="nb-btn px-3 py-2" onclick="document.querySelector('#promptBox').close()">Tutup</button></div></dialog>
+<script src="app.js"></script></body></html>

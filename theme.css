@@ -1,0 +1,27 @@
+@font-face{font-family:Jak;src:url(body.woff2)}@font-face{font-family:Outfit;src:url(outfit.woff2)}
+html body{background:radial-gradient(#ffffff27 1.2px,transparent 1.4px) 0 0/22px 22px,linear-gradient(121deg,#f7807b,#eb5770 52%,#c63c62) fixed;font-family:Jak,sans-serif;color:#37192b}
+body>header,body>nav{display:none!important}
+#head,#sections{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#head{width:96%;margin:auto;min-height:85px;padding:10px 0;color:#fff}
+#head b{font:900 36px Outfit;letter-spacing:-1px}#head span{font:600 17px Outfit;border-left:1px solid #ffcaca;padding-left:14px;margin-right:auto}
+#head button,#sections button{background:#fff9ed;color:#37192b;border:2px solid #37192b;border-radius:14px;padding:10px 15px;font:700 14px Outfit;box-shadow:0 3px #37192b;transition:.18s}
+#head button:hover,#sections button:hover{transform:translateY(-2px)}
+#head button:last-child,#sections .chosen{background:#ffda64}
+#sections{margin-bottom:16px;flex-wrap:nowrap;gap:6px}
+#sections button{flex:1;padding:12px 2px;font-size:clamp(11px,1vw,16px)}
+#head #options,#head #resetN{background:none;color:white;border:none;box-shadow:none;padding:6px}
+body main{width:96%!important;padding:4px 0 14px!important;max-width:none!important}
+main section,#previewContainer{border:2px solid #37192b!important;border-radius:26px!important;background:#fffaf0!important;box-shadow:0 5px #37192b!important}
+main section{padding:16px;display:block!important;scrollbar-width:thin;scrollbar-color:#f39d96 transparent}
+main section .nb-card{border:none;box-shadow:none;padding:8px 3px;background:none}
+main section .nb-input{border-radius:10px;background:white;font-size:13px}
+main section .nb-input:focus{outline:3px solid #ffb2b1}
+main section .bg-mutedblue,main section .bg-muted-blue{background:#ffb5ae}
+main section h2{font:800 19px Outfit}
+#previewContainer{position:relative!important;top:0!important;min-height:420px!important;max-height:none!important;height:calc(100dvh - 112px)}
+#panelStep3>details,#panelStep3>.mb-4{padding:14px}
+#panelStep1>.nb-card-ivory,#panelStep2 .font-mono:empty{display:none}
+#panelStep1,#panelStep2,#panelStep3{animation:enter .24s ease-out}
+@keyframes enter{from{opacity:0;transform:translateY(8px)}}
+@media(min-width:960px){main>div{flex-direction:row!important}main section{width:43%!important;height:calc(100dvh - 112px);overflow:auto}#previewContainer{width:57%!important}}
+@media(max-width:959px){#head span{display:none}#head{gap:6px}#head b{margin-right:auto;font-size:26px}#head button{font-size:12px;padding:7px}#head>img{width:36px}#previewContainer{height:82dvh}main section{padding:10px}}
