@@ -961,7 +961,7 @@
                     <textarea id="rawActivityNotesInput" rows="4" oninput="AppController.updateRawNotes(this.value)" placeholder="Tuliskan poin rapat, temuan lapangan, hasil koordinasi, data & angka, arahan pimpinan, serta kesimpulan/tindak lanjut di sini (opsional)..." class="nb-input w-full text-xs"></textarea>
                   </div>
 
-                  <!-- Susun prompt narasi Panel (Phase 04A Foundation) -->
+                  <!-- Generator Narasi AI Panel (Phase 04A Foundation) -->
                   <div id="aiNarrativeGeneratorPanel" class="nb-border rounded-[10px] bg-white overflow-hidden">
                     <!-- Soft Pink Header -->
                     <div class="bg-softpink border-b-[1.5px] border-ink px-3 py-2 flex flex-wrap items-center justify-between gap-2">
@@ -970,11 +970,11 @@
                           <i data-lucide="sparkles" class="w-3.5 h-3.5 text-ink"></i>
                         </span>
                         <div>
-                          <h4 class="text-xs font-extrabold leading-tight">Susun prompt narasi</h4>
-                          <span class="text-[10px] font-mono text-ink/80">SALIN PROMPT • TEMPEL HASIL DI BAGIAN VI</span>
+                          <h4 class="text-xs font-extrabold leading-tight">Generator Narasi AI</h4>
+                          <span class="text-[10px] font-mono text-ink/80">HASIL LANGSUNG MASUK KE BAGIAN VI</span>
                         </div>
                       </div>
-                      <span id="aiBackendStatusBadge" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded nb-border bg-white">
+                      <button type="button" onclick="naraAI.open()" class="nb-btn bg-white px-2 py-1 text-xs font-bold">Koneksi AI</button><span id="aiBackendStatusBadge" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded nb-border bg-white">
                         LOKAL
                       </span>
                     </div>
@@ -1040,12 +1040,12 @@
                       </div>
 
                       <!-- Smart Research Checkbox -->
-                      <div hidden style="display:none" class="p-2.5 rounded-[8px] bg-warmbg nb-border">
+                      <div style="display:none" class="p-2.5 rounded-[8px] bg-warmbg nb-border">
                         <label class="flex items-start gap-2 cursor-pointer">
                           <input type="checkbox" id="aiSmartResearchCheckbox" onchange="AIService.handleUiConfigChange()" class="w-4 h-4 mt-0.5 accent-ink shrink-0">
                           <div>
                             <span class="text-xs font-extrabold block">Cari informasi dan berita terkait secara otomatis</span>
-                            <span class="text-[11px] text-ink/75 block">Opsional. Memerlukan kuota/billing dan izin admin. Untuk saat ini gunakan narasi tanpa pencarian.</span>
+                            <span class="text-[11px] text-ink/75 block">Opsional. Memerlukan kuota/billing dan izin admin. </span>
                           </div>
                         </label>
                       </div>
@@ -1054,7 +1054,7 @@
                         <input id="aiActivityConfirmed" type="checkbox" onchange="AIService.handleActivityConfirmation(this.checked)" class="accent-ink mt-0.5">
                         <span>Saya memastikan kegiatan tersebut telah dilaksanakan. <span class="text-ink/65">Jika tidak, AI menyusun draf rencana.</span></span>
                       </label>
-                      <p class="text-[10px] text-ink/70">Kirim hanya informasi yang boleh dibagikan ke layanan AI. Jangan sertakan NIP, data pribadi atau catatan rahasia.</p>
+                      <p class="text-[10px] text-ink/70">Generate mengirim maksud, tujuan, tanggal, dan catatan ke Gemini melalui Apps Script. Jangan sertakan NIP, data pribadi atau catatan rahasia.</p>
                       <!-- Generation Action Buttons -->
                       <div class="flex flex-wrap items-center gap-2">
                         <button type="button" id="btnAiGenerateNarrative" onclick="AIService.generateNarrative(false)" class="nb-btn bg-softpink px-3.5 py-2 text-xs font-extrabold inline-flex items-center gap-1.5 flex-1 sm:flex-initial justify-center">
@@ -1063,7 +1063,7 @@
                         </button>
                         <button type="button" id="btnAiRegenerateNarrative" onclick="AIService.generateNarrative(true)" class="hidden nb-btn bg-white px-3 py-2 text-xs font-bold inline-flex items-center gap-1.5">
                           <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
-                          <span>Susun ulang prompt</span>
+                          <span>Generate Ulang</span>
                         </button>
                       </div>
 
@@ -1936,8 +1936,8 @@
           <div id="stab-ai" class="hidden settings-tab-panel space-y-4">
             <div class="border-b-[1.5px] border-ink pb-2">
               <span class="text-[10px] font-mono font-bold bg-softpink px-2 py-0.5 rounded nb-border">06 — AI CONFIGURATION</span>
-              <h3 class="text-base font-extrabold mt-1">Pengaturan prompt narasi</h3>
-Atur gaya bahasa dan jumlah paragraf untuk penyusunan prompt.
+              <h3 class="text-base font-extrabold mt-1">Pengaturan narasi AI</h3>
+Atur gaya bahasa dan jumlah paragraf untuk penyusunan narasi.
             </div>
 
             <div class="nb-card p-4 space-y-3 text-xs">
@@ -1998,7 +1998,7 @@ Atur gaya bahasa dan jumlah paragraf untuk penyusunan prompt.
                   <i data-lucide="shield-check" class="w-4 h-4"></i> Kebijakan Keamanan API Key:
                 </p>
                 <p>
-Prompt dibuat di browser. Hapus informasi rahasia sebelum menyalinnya ke layanan AI pilihan Anda.
+Atur koneksi di tab Hasil. API Key tetap di Apps Script.
                 </p>
               </div>
             </div>
@@ -2176,9 +2176,12 @@ Prompt dibuat di browser. Hapus informasi rahasia sebelum menyalinnya ke layanan
       if (banner) banner.classList.remove('hidden');
     });
   </script>
-<dialog id="promptBox" style="margin:auto;width:min(92vw,610px);padding:22px;border:2px solid;border-radius:16px;background:#fffdf4">
-<strong>Periksa prompt narasi</strong>
-<p class="text-sm my-3">Hapus data pribadi atau rahasia. Salin ke layanan AI pilihan Anda, lalu periksa dan tempel hasilnya di Bagian VI.</p>
-<textarea class="nb-input w-full text-sm" rows="12" id="promptText"></textarea>
-<div class="flex gap-3 mt-3"><button class="nb-btn bg-sage px-3 py-2" id="copyPrompt">Salin prompt</button><button class="nb-btn px-3 py-2" onclick="document.querySelector('#promptBox').close()">Tutup</button></div></dialog>
-<script src="app.js"></script></body></html>
+<dialog id="gasBox" style="margin:auto;width:min(92vw,520px);padding:24px;border:2px solid #37192b;border-radius:20px;background:#fffaf0">
+<h2 class="font-bold text-lg">Koneksi AI NARA</h2>
+<p class="my-3 text-sm">Gunakan deployment milik Anda. URL tersimpan di browser. Token hanya disimpan untuk sesi tab ini.</p>
+<label class="text-sm">URL aplikasi web<input class="nb-input w-full my-2" id="gasUrl" placeholder="https://script.google.com/macros/s/…/exec"></label>
+<label class="text-sm">NARA_TOKEN<input type="password" autocomplete="off" class="nb-input w-full my-2" id="gasToken" placeholder="Token penghubung dari Properti Skrip"></label>
+<p class="text-xs">Jangan masukkan GEMINI_API_KEY. Hapus koneksi setelah memakai komputer bersama.</p>
+<p class="text-sm font-bold my-3" id="gasMsg" role="status"></p>
+<div class="flex flex-wrap gap-2 text-xs"><button id="gasSave" onclick="naraAI.save()" class="nb-btn bg-sage p-3">Tes &amp; Simpan</button><button onclick="naraAI.forget()" class="nb-btn p-3">Hapus koneksi</button><button onclick="document.querySelector('#gasBox').close()" class="nb-btn p-3">Tutup</button></div></dialog>
+<script src="app.js?v=1.1"></script></body></html>

@@ -1,3 +1,42 @@
+const naraAI={
+ url:'',token:'',model:'',search:false,
+ open(){
+  document.querySelector('#gasUrl').value=this.url;
+  document.querySelector('#gasToken').value='';
+  document.querySelector('#gasMsg').textContent=this.model?'Terhubung • '+this.model:'';
+  document.querySelector('#gasBox').showModal()
+ },
+ async request(action,data,url=this.url,token=this.token){
+  if(!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(url))throw Error('Gunakan URL Web App Google yang berakhir dengan /exec.');
+  if(token.length<32||token.startsWith('AIza'))throw Error('Gunakan NARA_TOKEN dari Properti Skrip. Jangan masukkan API Key Gemini.');
+  const ac=new AbortController(),timer=setTimeout(()=>ac.abort(),110000);
+  let res;
+  try{
+   const r=await fetch(url,{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,data,token}),signal:ac.signal});
+   res=await r.json()
+  }catch(e){throw Error('Tidak dapat membaca respons. Periksa internet, URL /exec dan akses deployment.')}finally{clearTimeout(timer)}
+  if(!res.ok)throw Error(res.message||'Permintaan ditolak.');
+  return res
+ },
+ async save(){
+  const url=document.querySelector('#gasUrl').value.trim(),token=document.querySelector('#gasToken').value.trim()||(url===this.url?this.token:'');
+  const msg=document.querySelector('#gasMsg'),btn=document.querySelector('#gasSave');
+  btn.disabled=true;msg.textContent='Memeriksa koneksi…';
+  try{
+   const res=await this.request('test',null,url,token);
+   localStorage.setItem('nara.exec',url);sessionStorage.setItem('nara.session',JSON.stringify({url,token,model:res.model,search:res.search}));
+   Object.assign(this,{url,token,model:res.model,search:res.search});
+   document.querySelector('#gasToken').value='';document.querySelector('#gasBox').close();AIService.checkBackend();Utils.showToast('Terhubung ke '+res.model,'success')
+  }catch(e){msg.textContent=e.message}finally{btn.disabled=false}
+ },
+ forget(){sessionStorage.removeItem('nara.session');localStorage.removeItem('nara.exec');this.url=this.token=this.model='';this.search=false;AIService.checkBackend();document.querySelector('#gasBox').close()}
+};
+try{
+ naraAI.url=localStorage.getItem('nara.exec')||'';
+ const c=JSON.parse(sessionStorage.getItem('nara.session'));
+ if(c&&c.url===naraAI.url){naraAI.token=c.token;naraAI.model=c.model;naraAI.search=c.search}
+}catch{}
+
 
     'use strict';
 
@@ -2445,11 +2484,11 @@
         const setAiBackEl = document.getElementById('settingsAiBackendStatus');
         const setAiCfgEl = document.getElementById('settingsAiConfigStatus');
         if (setAiBackEl) {
-          setAiBackEl.textContent='PROMPT LOKAL';
+          setAiBackEl.textContent=naraAI.model||'Belum terhubung';
           setAiBackEl.className = `font-bold px-2 py-0.5 rounded nb-border ${backendConnected ? 'bg-sage' : 'bg-mustard'}`;
         }
         if (setAiCfgEl) {
-          setAiCfgEl.textContent='SALIN DAN TEMPEL';
+          setAiCfgEl.textContent=naraAI.token?'TERHUBUNG':'BUKA KONEKSI AI';
         }
 
         // Tab 02: Employee Database
@@ -2854,7 +2893,10 @@
       backendStatus: null,
       contextKey: '',
       activityConfirmed: false,
-      async checkBackend(){this.backendStatus={configured:false,searchEnabled:false};},
+      async checkBackend(){this.backendStatus={configured:!!naraAI.token,searchEnabled:naraAI.search};
+ if(!naraAI.search)AppState.aiGenerationState.enableSmartResearch=false;
+ document.querySelector('#aiSmartResearchCheckbox').closest('label').parentNode.style.display=naraAI.search?'block':'none';
+ this.syncUiFromState();},
       handleActivityConfirmation(checked) { this.activityConfirmed=Boolean(checked); },
       retryWithoutSearch() {
         AppState.aiGenerationState.enableSmartResearch=false;
@@ -2871,7 +2913,7 @@
         }});
       },
 
-      isBackendAvailable(){return false;},
+      isBackendAvailable(){return !!naraAI.token;},
 
       applySavedAiDefaults() {
         const aiDefaults = (AppState.savedSettings && AppState.savedSettings.ai)
@@ -2918,9 +2960,9 @@
         if (styleSel) styleSel.value = st.writingStyle || 'Kedinasan Pimpinan';
         if (researchChk) {
           researchChk.checked = Boolean(st.enableSmartResearch);
-          researchChk.checked=false; researchChk.disabled=true;
+          researchChk.disabled=!naraAI.search;
         }
-        if (genLabel) genLabel.textContent = `Buat prompt • ${st.paragraphCount || 8} Paragraf`;
+        if (genLabel) genLabel.textContent = `Generate Narasi • ${st.paragraphCount || 8} Paragraf`;
 
         const hasNarrative = (AppState.generatedNarrative || '').trim().length > 0;
         if (regenBtn) {
@@ -2929,7 +2971,7 @@
 
         const connected = this.isBackendAvailable();
         if (backendBadge) {
-          backendBadge.textContent='PROMPT LOKAL';
+          backendBadge.textContent=naraAI.model||'Hubungkan AI';
           backendBadge.className = `text-[10px] font-mono font-bold px-2 py-0.5 rounded nb-border ${connected ? 'bg-sage' : 'bg-white'}`;
         }
 
@@ -3210,19 +3252,25 @@
         }
       },
 
-      generateNarrative() {
-        const r=AppState.reportData, el=id=>document.getElementById(id);
-        if(!r.maksudPerjalanan?.trim() && !AppState.rawActivityNotes?.trim()) return Utils.showToast('Isi maksud perjalanan atau catatan kegiatan dahulu.', 'warning');
-        const t=el('promptText'), b=el('copyPrompt');
-        t.value=`Susun narasi ${el('aiActivityConfirmed').checked?'pelaksanaan tugas':'rencana tugas (jangan menyatakan kegiatan sudah terjadi)'} dalam bahasa Indonesia, gaya ${el('aiWritingStyleSelect').value}, sebanyak ${el('aiParagraphCountSelect').value} paragraf. Tanpa judul, nomor atau Markdown. Pisahkan paragraf dengan baris kosong. Gunakan hanya fakta yang diberikan. Jangan mengarang hasil, peserta, keputusan atau tindak lanjut. Jika fakta kurang, tandai [perlu dilengkapi].
-Maksud: ${r.maksudPerjalanan||''}
-Tujuan: ${r.tujuan||''}
-Waktu: ${r.waktu||''}
-Catatan: ${AppState.rawActivityNotes||''}`;
-        b.textContent='Salin prompt';
-        b.onclick=async()=>{try{await navigator.clipboard.writeText(t.value);b.textContent='Tersalin'}catch{t.select();b.textContent='Salin manual (Ctrl+C)'}};
-        el('promptBox').showModal();
+      async generateNarrative(){
+        const state=AppState.aiGenerationState;
+        if(state.isGenerating)return;
+        if(!this.isBackendAvailable())return naraAI.open();
+        const v=this.validateInput();
+        if(!v.valid)return Utils.showToast(v.message,'warning');
+        const old=AppState.generatedNarrative,doc=AppState.extractedSptData;
+        if(old.trim()&&!confirm('Ganti narasi setelah draf baru berhasil dibuat?'))return;
+        const data=this.buildGenerationPayload();
+        state.isGenerating=true;
+        try{
+          this.setGenerationStatus(data.enableSmartResearch?'RESEARCHING':'DRAFTING',data.enableSmartResearch?1:2);
+          const result=await naraAI.request('generate',data);
+          if(doc!==AppState.extractedSptData||!doc.isConfirmed||old!==AppState.generatedNarrative||JSON.stringify(data)!==JSON.stringify(this.buildGenerationPayload()))throw Error('Isian berubah selama proses. Draf tidak ditimpa. Silakan generate ulang.');
+          this.handleGenerationResponse(result);
+        }catch(e){this.handleGenerationError(e)}
+        finally{state.isGenerating=false;for(const id of ['btnAiGenerateNarrative','btnAiRegenerateNarrative'])document.getElementById(id).disabled=false;AppController.recalculateProgress()}
       },
+
       handleGenerationResponse(response) {
         if (!response || typeof response.narrative !== 'string' || !response.narrative.trim()) {
           this.handleGenerationError(new Error('Respons backend AI kosong atau tidak memuat teks narasi.'));
