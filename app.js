@@ -1,3 +1,18 @@
+const naraDefaults={};
+async function buildNaraDefaults(){
+ await Promise.all(['A4','F4'].map(async format=>{
+  try{
+   const blob=await WordExporter.build({format,title:'LAPORAN PERJALANAN DINAS',dasar:'[Nomor SPT]',tujuan:'[Tujuan]',waktu:'[Tanggal pelaksanaan]',maksud:'[Maksud perjalanan]',date:'',names:['[Nama pelaksana]'],signers:['[Nama pelaksana]'],numbered:true,paragraphs:['[Hasil pelaksanaan tugas]'],notes:'[Foto dan keterangan kegiatan]',layout:1,photos:[],filename:'NARA-'+format});
+   naraDefaults[format]={...DefaultConfigFactory.createEmptyMasterSlot(format),builtin:true,fileName:'NARA-'+format+'.docx',fileSize:blob.size,importedAt:new Date().toISOString(),arrayBuffer:await blob.arrayBuffer()};
+  }catch(e){console.warn('Master bawaan gagal dimuat',format,e.message)}
+ }));
+}
+function installNaraDefaults(){
+ for(const fmt of ['A4','F4']){
+  const prev=AppState.masterTemplates[fmt];
+  if(naraDefaults[fmt]&&(!prev?.arrayBuffer?.byteLength||prev.builtin))AppState.masterTemplates[fmt]=Utils.deepCloneWithBinary(naraDefaults[fmt]);
+ }
+}
 const naraAI={
  url:'',token:'',model:'',search:false,
  open(){
@@ -202,7 +217,7 @@ try{
         generalNotes: ''
       },
       previewState: {
-        source: 'spt',
+        source: 'live',
         currentPage: 1,
         zoom: 1.0,
         isFullscreen: false,
@@ -2382,6 +2397,7 @@ try{
             };
           }
         }
+        installNaraDefaults();
         AppState.draftMasterTemplates = Utils.deepCloneWithBinary(AppState.masterTemplates);
 
         // Load Employee Database
@@ -2673,7 +2689,7 @@ try{
         };
 
         // Never overwrite existing master without explicit user approval
-        if (existingSlot && existingSlot.arrayBuffer) {
+        if (existingSlot && existingSlot.arrayBuffer && !existingSlot.builtin) {
           Utils.showConfirmDialog({
             title: `Ganti Master Laporan ${format}?`,
             message: `Master ${format} saat ini ("${existingSlot.fileName}") akan digantikan dengan "${file.name}" pada draft. Perubahan permanen setelah tombol Simpan ditekan.`,
@@ -2694,7 +2710,7 @@ try{
           message: `File "${existingSlot.fileName}" akan dihapus dari slot Master ${format} pada draft. Perubahan permanen setelah tombol Simpan ditekan.`,
           confirmText: `Ya, Hapus Master ${format}`,
           onConfirm: () => {
-            AppState.draftMasterTemplates[format] = DefaultConfigFactory.createEmptyMasterSlot(format);
+            AppState.draftMasterTemplates[format] = Utils.deepCloneWithBinary(naraDefaults[format] || DefaultConfigFactory.createEmptyMasterSlot(format));
             this.populateFormFromDraft();
             this.markDraftDirty();
             Utils.showToast(`Master ${format} dihapus dari draft. Tekan "Simpan" untuk menerapkan.`, 'warning');
@@ -2867,7 +2883,7 @@ try{
             AppState.savedSettings = DefaultConfigFactory.createDefaultSettings();
             AppState.draftSettings = DefaultConfigFactory.createDefaultSettings();
             AppState.masterTemplates = DefaultConfigFactory.createEmptyMasterTemplates();
-            AppState.draftMasterTemplates = DefaultConfigFactory.createEmptyMasterTemplates();
+            installNaraDefaults();AppState.draftMasterTemplates = Utils.deepCloneWithBinary(AppState.masterTemplates);
             AppState.employeeDatabase = DefaultConfigFactory.createEmptyEmployeeDb();
             AppState.draftEmployeeDatabase = DefaultConfigFactory.createEmptyEmployeeDb();
             AppState.selectedPaperFormat = AppState.savedSettings.format.paperSize || 'A4';
@@ -3367,6 +3383,7 @@ try{
         this.startWibClock();
 
         await StorageService.init();
+        await buildNaraDefaults();
         await SettingsController.loadFromStorage();
         AIService.applySavedAiDefaults();
         AIService.checkBackend();
@@ -3375,7 +3392,7 @@ try{
         this.syncGlobalStatusUI();
         this.recalculateProgress();
         connectN();
-        PreviewController.render();
+        PreviewController.fitToWidth();
 
         if (window.lucide) {
           window.lucide.createIcons();
@@ -4136,7 +4153,7 @@ try{
         if (!ext || !AppState.sptDocument.pdfDoc) return;
         const pageNum = ext.sourcePages[sectionKey] || 1;
         AppState.previewState.currentPage = Math.max(1, Math.min(AppState.sptDocument.numPages, pageNum));
-        PreviewController.setSource('spt');
+        PreviewController.setSource('live');
         Utils.showToast(`Menampilkan sumber informasi pada halaman ${AppState.previewState.currentPage}.`, 'info');
       },
 
@@ -4646,7 +4663,7 @@ try{
             if (checkIcon) checkIcon.classList.toggle('hidden', !isSelected);
           }
           if (statusEl) {
-            statusEl.textContent = isAvailable ? 'Tersedia' : 'Belum Diimpor';
+            statusEl.textContent = isAvailable ? (AppState.masterTemplates[code].builtin?'Siap • Bawaan':'Siap • Lokal') : 'Belum Diimpor';
             statusEl.className = `font-bold px-1.5 py-0.5 rounded nb-border ${isAvailable ? 'bg-white text-ink' : 'bg-warmbg text-ink/75'}`;
           }
         });
@@ -4846,7 +4863,7 @@ try{
         this.setStep(1);
         this.syncGlobalStatusUI();
         this.recalculateProgress();
-        PreviewController.setSource('spt');
+        PreviewController.setSource('live');
         Utils.showToast('Sesi laporan aktif berhasil direset. Pengaturan permanen tetap aman.', 'success');
       }
     };
