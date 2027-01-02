@@ -979,7 +979,7 @@
                       </span>
                     </div>
 
-                    <div class="p-3 space-y-3 text-xs">
+                    <div class="p-3 space-y-3 text-xs"><button type="button" id="authSummary" onclick="naraAI.open()" class="text-xs font-bold underline" aria-live="polite">Menyiapkan akses AI…</button>
                       <!-- Automatic SPT Context Summary -->
                       <div class="p-2.5 rounded-[8px] bg-ivory nb-border space-y-1.5">
                         <div class="flex items-center justify-between gap-2">
@@ -2191,15 +2191,15 @@ Atur koneksi di tab Hasil. API Key tetap di Apps Script.
       if (banner) banner.classList.remove('hidden');
     });
   </script>
-<dialog id="gasBox" style="margin:auto;width:min(92vw,520px);padding:24px;border:2px solid #37192b;border-radius:20px;background:#fffaf0">
-<h2 class="font-bold text-lg">Koneksi AI NARA</h2>
-<p class="my-3 text-sm">Pegawai cukup membuka tautan aktivasi dari admin sekali di browser ini. Jangan aktifkan pada profil yang dipakai bersama.</p>
-<details id="adminAI"><summary class="font-bold cursor-pointer">Pengaturan admin</summary>
-<label class="text-sm">URL aplikasi web<input class="nb-input w-full my-2" id="gasUrl" placeholder="https://script.google.com/macros/s/…/exec"></label>
-<label class="text-sm">NARA_TOKEN<input type="password" autocomplete="off" class="nb-input w-full my-2" id="gasToken" placeholder="Token penghubung dari Properti Skrip"></label>
-<p class="text-xs">Jangan masukkan GEMINI_API_KEY. Hapus koneksi setelah memakai komputer bersama.</p>
-<div class="flex gap-2 my-3 text-xs"><button id="gasSave" onclick="naraAI.save()" class="nb-btn bg-sage p-3">Tes &amp; Simpan</button><button id="inviteBtn" class="nb-btn bg-mustard p-3" onclick="makeInvite()">Buat tautan aktivasi</button></div>
-<textarea readonly hidden id="inviteLink" class="nb-input w-full text-xs" onclick="this.select()"></textarea></details>
-<p class="text-sm font-bold my-3" id="gasMsg" role="status"></p>
-<div class="flex flex-wrap gap-2 text-xs"><button onclick="naraAI.forget()" class="nb-btn p-3">Hapus koneksi</button><button onclick="document.querySelector('#gasBox').close()" class="nb-btn p-3">Tutup</button></div></dialog>
-<script src="app.js?v=1.4.0"></script></body></html>
+<style>#gasBox [hidden]{display:none!important}</style><dialog id="gasBox" style="margin:auto;width:min(92vw,520px);padding:24px;border:2px solid #37192b;border-radius:20px;background:#fffaf0">
+<h2 class="font-bold text-lg">Akses AI NARA</h2>
+<p id="gasMsg" role="status" class="my-3 text-sm" style="overflow-wrap:anywhere">Menyiapkan koneksi…</p>
+<div class="flex flex-wrap gap-2 text-xs">
+<button hidden class="nb-btn bg-mustard p-3" id="googleIn" onclick="naraAI.login()">Masuk dengan Google</button>
+<button hidden class="nb-btn bg-sage p-3" id="retryAI" onclick="naraAI.verify(naraAI.auth.currentUser)">Cek kembali</button>
+<button hidden class="nb-btn p-3" id="googleOut" onclick="naraAI.logout()">Keluar</button>
+<button class="nb-btn p-3" onclick="document.getElementById('gasBox').close()">Tutup</button></div>
+<p class="my-3 text-xs">Gunakan profil browser pribadi. NARA mengingat akun di profil ini. Keluar dari AI tidak menghapus dokumen lokal.</p>
+</dialog>
+<script src="nara-config.js?v=1.5.2"></script>
+<script src="app.js?v=1.5.2"></script></body></html>

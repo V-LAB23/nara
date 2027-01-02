@@ -26,7 +26,7 @@ const newsDesk={
   this.clear();const ticket=this.stamp, el=gasEl('newsStatus'),r=AppState.reportData;
   const query=gasEl('newsKey').value.trim(),period=gasEl('newsDates').checked;
   if(query.length<3||/\d{10}/.test(query)){el.textContent='Masukkan kata kunci publik, tanpa nomor identitas.';gasEl('newsKey').focus();return}
-  if(!naraAI.token&&!restorePC()){el.textContent='Aktifkan akses NARA terlebih dahulu.';return}
+  if(!naraAI.connected){naraAI.open();return}
   const manual=gasEl('newsManual');manual.href='https://news.google.com/search?hl=id&gl=ID&ceid=ID:id&q='+encodeURIComponent(query);manual.hidden=false;
   el.textContent='Mencari berita…';gasEl('newsButton').disabled=true;
   try{
@@ -46,49 +46,17 @@ const newsDesk={
  }
 };
 
-const accessKey='nara.pc.v13';
-const activation=new URLSearchParams(location.hash.slice(1));
-const invite=activation.get('aktif'),deploy=activation.get('web');
-if(invite){activation.delete('aktif');activation.delete('web');history.replaceState(null,'',location.pathname+location.search+(activation.size?'#'+activation:''))}
-function restorePC(){
- const d=JSON.parse(localStorage.getItem(accessKey)||'null');
- if(d&&Date.now()<d.expires&&d.token&&d.url){
-  Object.assign(naraAI,{url:d.url,token:d.token,model:d.model,search:d.search,device:true});return true;
- }return false
-}
 const gasEl=id=>document.getElementById(id);
-function notifyAccess(text){
- const bar=gasEl('accessNote');bar.textContent=text;bar.hidden=false;
-}
-async function activatePC(){
- if(!invite)return;
- if(!deploy||!/^[\w-]+$/.test(deploy))return notifyAccess('Tautan aktivasi tidak lengkap.');
- const url='https://script.google.com/macros/s/'+deploy+'/exec';
- if(naraAI.url&&naraAI.url!==url)return notifyAccess('Alamat layanan berbeda. Pastikan tautan berasal dari admin sebelum menghapus koneksi lama.');
- if(!confirm('Aktifkan NARA di profil browser ini selama 90 hari? Lanjutkan hanya untuk tautan dari admin Biro dan perangkat tepercaya.'))return;
- notifyAccess('Mengaktifkan akses AI…');
- try{
-  const result=await naraAI.request('activate',null,url,invite);
-  if(!result.device||!(result.expires>Date.now()))throw Error('Perbarui deployment NaraAI.gs dahulu.');
-  const d={url,token:result.device,model:result.model,search:result.search,expires:result.expires};
-  localStorage.setItem(accessKey,JSON.stringify(d));
-  if(!naraAI.token||naraAI.device)restorePC();
-  AIService.checkBackend();notifyAccess('AI aktif di browser ini sampai '+new Date(d.expires).toLocaleDateString('id-ID')+'. Silakan lanjutkan laporan.');
- }catch(e){notifyAccess(e.message)}
-}
-async function makeInvite(){
- const msg=gasEl('gasMsg'),btn=gasEl('inviteBtn');
- btn.disabled=true;
- try{
-  const url=gasEl('gasUrl').value.trim(),token=gasEl('gasToken').value.trim()||(url===naraAI.url?naraAI.token:'');
-  const r=await naraAI.request('invite',null,url,token);
-  if(!r.invite)throw Error('Gunakan akses admin dan perbarui deployment Apps Script.');
-  const link=new URL(location.pathname,location.origin);link.hash=new URLSearchParams({aktif:r.invite,web:url.split('/').at(-2)});
-  const out=gasEl('inviteLink');out.value=link.href;out.hidden=false;out.select();
-  msg.textContent='Salin tautan ini untuk internal saja. Berlaku 24 jam dan menggantikan tautan sebelumnya.';
-  try{await navigator.clipboard.writeText(link.href);msg.textContent='Tautan tersalin. Bagikan secara privat dalam 24 jam. Tautan sebelumnya dinonaktifkan.'}catch{}
- }catch(e){msg.textContent=e.message}finally{btn.disabled=false}
-}
+try{
+ localStorage.removeItem('nara.pc.v13');
+ localStorage.removeItem('nara.exec');
+ sessionStorage.removeItem('nara.session');
+ const fragment=new URLSearchParams(location.hash.slice(1));
+ if(fragment.has('aktif')){
+   fragment.delete('aktif');fragment.delete('web');
+   history.replaceState(null,'',location.pathname+location.search+(fragment.size?'#'+fragment:''));
+ }
+}catch{}
 const naraDefaults={};
 async function buildNaraDefaults(){
  await Promise.all(['A4','F4'].map(async format=>{
@@ -105,49 +73,77 @@ function installNaraDefaults(){
  }
 }
 const naraAI={
- url:'',token:'',model:'',search:false,
+ model:'',search:false,connected:false,epoch:0,
  open(){
-  gasEl('inviteLink').hidden=true;gasEl('inviteLink').value='';
-  gasEl('adminAI').open=!!this.token&&!this.device;
-  gasEl('gasUrl').value=this.url;
-  document.querySelector('#gasToken').value='';
-  document.querySelector('#gasMsg').textContent=this.model?'Terhubung • '+this.model:'';
-  document.querySelector('#gasBox').showModal()
+  if(!gasEl('gasBox').open)gasEl('gasBox').showModal()
  },
- async request(action,data,url=this.url,token=this.token){
-  if(!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(url))throw Error('Gunakan URL Web App Google yang berakhir dengan /exec.');
-  if(token.length<32||token.startsWith('AIza'))throw Error('Gunakan NARA_TOKEN dari Properti Skrip. Jangan masukkan API Key Gemini.');
-  const ac=new AbortController(),timer=setTimeout(()=>ac.abort(),110000);
+ show(msg){
+  gasEl('gasMsg').textContent=msg;
+  gasEl('googleIn').hidden=!this.auth||this.connected;
+  gasEl('googleOut').hidden=!this.auth?.currentUser;
+  gasEl('retryAI').hidden=!this.auth?.currentUser||this.connected;
+  gasEl('authSummary').textContent=this.connected?'Terhubung':msg;
+  AIService.checkBackend();
+ },
+ async init(){
+  const cfg=window.NARA_CONFIG;
+  if(!cfg?.firebase||!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(cfg.url)||
+    ['apiKey','authDomain','projectId','appId'].some(k=>!cfg.firebase[k]||cfg.firebase[k].startsWith('ISI_')))
+    return this.show('Admin perlu mengisi nara-config.js.');
+  this.url=cfg.url;
+  try{
+   const [app,sdk]=await Promise.all([import('https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js'),import('https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js')]);
+   this.sdk=sdk;
+   this.auth=sdk.getAuth(app.initializeApp(cfg.firebase,'nara15'));
+   this.auth.languageCode='id';
+   sdk.onAuthStateChanged(this.auth,user=>this.verify(user),()=>this.show('Muat ulang untuk menyambung ke Google.'));
+  }catch{this.show('Google belum dapat dimuat. Periksa internet dan konfigurasi Firebase, lalu muat ulang.')}
+ },
+ async verify(user){
+  const id=++this.epoch;
+  this.connected=false;this.model='';
+  if(!user)return this.show('Masuk dengan akun Google kamu.');
+  this.show('Memeriksa akun…');
+  try{
+    const r=await this.request('test',null);
+    if(id!==this.epoch)return;
+    this.connected=true;this.model=r.model;
+    this.show('Terhubung sebagai '+user.email);
+    if(gasEl('gasBox').open){gasEl('gasBox').close();Utils.showToast('AI terhubung. Lanjutkan pencarian atau pembuatan narasi.','success')}
+  }catch(e){if(id===this.epoch)this.show(e.message)}
+ },
+ async login(){
+  const btn=gasEl('googleIn');btn.disabled=true;
+  try{
+   const provider=new this.sdk.GoogleAuthProvider();
+   provider.setCustomParameters({prompt:'select_account'});
+   const id=this.epoch;
+   await this.sdk.signInWithPopup(this.auth,provider);
+   if(id===this.epoch)await this.verify(this.auth.currentUser);
+  }catch(e){this.show('Login belum selesai. Izinkan pop-up dan periksa domain Firebase. '+(e.code||''))}
+  finally{btn.disabled=false}
+ },
+ async logout(){
+  try{await this.sdk.signOut(this.auth)}catch{this.show('Gagal keluar. Coba lagi.')}
+ },
+ async request(action,data){
+  const user=this.auth?.currentUser,id=this.epoch;
+  if(!user||(!this.connected&&action!=='test'))throw Error('Periksa Koneksi AI.');
+  let token;
+  try{token=await user.getIdToken()}catch{throw Error('Sesi Google tidak tersedia. Periksa internet atau masuk kembali.')}
+  if(id!==this.epoch||this.auth.currentUser!==user)throw Error('Akun berubah. Coba lagi.');
+  const ac=new AbortController(),timer=setTimeout(()=>ac.abort(),action==='generate'?110000:30000);
   let res;
   try{
-   const r=await fetch(url,{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,data,token}),signal:ac.signal});
+   const r=await fetch(this.url,{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,data,token}),signal:ac.signal});
    res=await r.json()
-  }catch(e){throw Error('Tidak dapat membaca respons. Periksa internet, URL /exec dan akses deployment.')}finally{clearTimeout(timer)}
-  if(!res.ok&&res.code==='DENIED'&&this.device&&token===this.token){localStorage.removeItem(accessKey);this.token='';this.model='';this.device=false;AIService.checkBackend()}
+  }catch{throw Error('Periksa internet, URL /exec dan akses deployment Apps Script.')}finally{clearTimeout(timer)}
+  if(id!==this.epoch||this.auth.currentUser!==user)throw Error('Akun berubah. Hasil diabaikan.');
+  if(!res.ok&&res.code==='DENIED'){this.connected=false;this.model='';this.show(res.message)}
   if(!res.ok)throw Error(res.message||'Permintaan ditolak.');
   return res
- },
- async save(){
-  const url=document.querySelector('#gasUrl').value.trim(),token=document.querySelector('#gasToken').value.trim()||(url===this.url&&!this.device?this.token:'');
-  const msg=document.querySelector('#gasMsg'),btn=document.querySelector('#gasSave');
-  btn.disabled=true;msg.textContent='Memeriksa koneksi…';
-  try{
-   const res=await this.request('test',null,url,token);
-   localStorage.setItem('nara.exec',url);sessionStorage.setItem('nara.session',JSON.stringify({url,token,model:res.model,search:res.search}));
-   Object.assign(this,{url,token,device:false,model:res.model,search:res.search});
-   document.querySelector('#gasToken').value='';document.querySelector('#gasBox').close();AIService.checkBackend();Utils.showToast('Terhubung ke '+res.model,'success')
-  }catch(e){msg.textContent=e.message}finally{btn.disabled=false}
- },
- forget(){try{const d=JSON.parse(localStorage.getItem(accessKey)||'null');if(d)this.request('revoke',null,d.url,d.token).catch(()=>{});}catch{}
- localStorage.removeItem(accessKey);this.device=false;gasEl('accessNote').hidden=true;sessionStorage.removeItem('nara.session');localStorage.removeItem('nara.exec');this.url=this.token=this.model='';this.search=false;AIService.checkBackend();document.querySelector('#gasBox').close()}
+ }
 };
-try{
- naraAI.url=localStorage.getItem('nara.exec')||'';
- const c=JSON.parse(sessionStorage.getItem('nara.session'));
- if(!c||c.url!==naraAI.url)restorePC();else if(c&&c.url===naraAI.url){naraAI.token=c.token;naraAI.model=c.model;naraAI.search=c.search}
-}catch{}
-
-
     'use strict';
 
     /**
@@ -2599,7 +2595,7 @@ try{
           setAiBackEl.className = `font-bold px-2 py-0.5 rounded nb-border ${backendConnected ? 'bg-sage' : 'bg-mustard'}`;
         }
         if (setAiCfgEl) {
-          setAiCfgEl.textContent=naraAI.token?'TERHUBUNG':'BUKA KONEKSI AI';
+          setAiCfgEl.textContent=naraAI.connected?'TERHUBUNG':'BUKA KONEKSI AI';
         }
 
         // Tab 02: Employee Database
@@ -3004,7 +3000,7 @@ try{
       backendStatus: null,
       contextKey: '',
       activityConfirmed: false,
-      async checkBackend(){this.backendStatus={configured:!!naraAI.token,searchEnabled:naraAI.search};
+      async checkBackend(){this.backendStatus={configured:!!naraAI.connected,searchEnabled:naraAI.search};
  if(!naraAI.search)AppState.aiGenerationState.enableSmartResearch=false;
  document.querySelector('#aiSmartResearchCheckbox').closest('label').parentNode.style.display='none';
  this.syncUiFromState();},
@@ -3024,7 +3020,7 @@ try{
         }});
       },
 
-      isBackendAvailable(){return !!naraAI.token;},
+      isBackendAvailable(){return !!naraAI.connected;},
 
       applySavedAiDefaults() {
         const aiDefaults = (AppState.savedSettings && AppState.savedSettings.ai)
@@ -3367,8 +3363,7 @@ try{
         const state=AppState.aiGenerationState;
         if(state.isGenerating)return;
         if(!this.isBackendAvailable()){
- if(restorePC())this.checkBackend();
- else return Utils.showToast('Buka tautan aktivasi dari admin di browser ini, lalu klik Generate lagi.','warning')
+ return naraAI.open();
  }
         const v=this.validateInput();
         if(!v.valid)return Utils.showToast(v.message,'warning');
@@ -3385,7 +3380,7 @@ try{
           this.setGenerationStatus(data.enableSmartResearch?'RESEARCHING':'DRAFTING',data.enableSmartResearch?1:2);
           const result=await naraAI.request('generate',data);
           if(doc!==AppState.extractedSptData||!doc.isConfirmed||old!==AppState.generatedNarrative||JSON.stringify(data)!==JSON.stringify(this.buildGenerationPayload()))throw Error('Isian berubah selama proses. Draf tidak ditimpa. Silakan generate ulang.');
-          if((data.direction||data.newsRequired)&&result.newsVersion!==14)throw Error('Perbarui deployment NaraAI.gs ke V1.4 agar arahan diproses.');
+          if((data.direction||data.newsRequired)&&result.newsVersion!==14)throw Error('Perbarui deployment NaraAI.gs ke V1.5 agar arahan diproses.');
           this.handleGenerationResponse(result);gasEl('aiReferencesDetails').open=!!result.references?.length;
         }catch(e){this.handleGenerationError(e)}
         finally{state.isGenerating=false;for(const id of ['btnAiGenerateNarrative','btnAiRegenerateNarrative'])document.getElementById(id).disabled=false;AppController.recalculateProgress()}
@@ -3496,7 +3491,7 @@ try{
         this.syncGlobalStatusUI();
         this.recalculateProgress();
         connectN();
-        activatePC();
+        naraAI.init();
         PreviewController.fitToWidth();
 
         if (window.lucide) {
