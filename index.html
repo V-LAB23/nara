@@ -974,12 +974,12 @@
                           <span class="text-[10px] font-mono text-ink/80">HASIL LANGSUNG MASUK KE BAGIAN VI</span>
                         </div>
                       </div>
-                      <button type="button" onclick="naraAI.open()" class="nb-btn bg-white px-2 py-1 text-xs font-bold">Koneksi AI</button><span id="aiBackendStatusBadge" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded nb-border bg-white">
+                      <span id="aiBackendStatusBadge" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded nb-border bg-white">
                         LOKAL
                       </span>
                     </div>
 
-                    <div class="p-3 space-y-3 text-xs"><button type="button" id="authSummary" onclick="naraAI.open()" class="text-xs font-bold underline" aria-live="polite">Menyiapkan akses AI…</button>
+                    <div class="p-3 space-y-3 text-xs">
                       <!-- Automatic SPT Context Summary -->
                       <div class="p-2.5 rounded-[8px] bg-ivory nb-border space-y-1.5">
                         <div class="flex items-center justify-between gap-2">
@@ -2191,16 +2191,6 @@ Atur koneksi di tab Hasil. API Key tetap di Apps Script.
       if (banner) banner.classList.remove('hidden');
     });
   </script>
-<style>#gasBox [hidden]{display:none!important}</style><dialog id="gasBox" style="margin:auto;width:min(92vw,520px);padding:24px;border:2px solid #37192b;border-radius:20px;background:#fffaf0">
-<h2 class="font-bold text-lg">Akses AI NARA <small style="font-size:12px">v1.5.3</small></h2>
-<p id="gasMsg" role="status" class="my-3 text-sm" style="overflow-wrap:anywhere">Menyiapkan koneksi…</p>
-<div class="flex flex-wrap gap-2 text-xs">
-<button hidden class="nb-btn bg-mustard p-3" id="googleIn" onclick="naraAI.login()">Masuk dengan Google</button>
-<button hidden class="nb-btn bg-sage p-3" id="retryAI" onclick="naraAI.verify(naraAI.auth.currentUser)">Cek kembali</button>
-<button hidden class="nb-btn p-3" id="googleOut" onclick="naraAI.logout()">Keluar</button>
-<button class="nb-btn p-3" onclick="document.getElementById('gasBox').close()">Tutup</button></div>
-<p class="my-3 text-xs">Gunakan profil browser pribadi. NARA mengingat akun di profil ini. Keluar dari AI tidak menghapus dokumen lokal.</p>
-</dialog>
 <script>
 const newsDesk={
  rows:[],stamp:0,
@@ -2230,7 +2220,7 @@ const newsDesk={
   this.clear();const ticket=this.stamp, el=gasEl('newsStatus'),r=AppState.reportData;
   const query=gasEl('newsKey').value.trim(),period=gasEl('newsDates').checked;
   if(query.length<3||/\d{10}/.test(query)){el.textContent='Masukkan kata kunci publik, tanpa nomor identitas.';gasEl('newsKey').focus();return}
-  if(!naraAI.connected){naraAI.open();return}
+
   const manual=gasEl('newsManual');manual.href='https://news.google.com/search?hl=id&gl=ID&ceid=ID:id&q='+encodeURIComponent(query);manual.hidden=false;
   el.textContent='Mencari berita…';gasEl('newsButton').disabled=true;
   try{
@@ -2277,78 +2267,16 @@ function installNaraDefaults(){
  }
 }
 const naraAI={
- model:'',search:false,connected:false,epoch:0,
- open(){
-  if(!gasEl('gasBox').open)gasEl('gasBox').showModal()
- },
- show(msg){
-  gasEl('gasMsg').textContent=msg;
-  gasEl('googleIn').hidden=!this.auth||this.connected;
-  gasEl('googleOut').hidden=!this.auth?.currentUser;
-  gasEl('retryAI').hidden=!this.auth?.currentUser||this.connected;
-  gasEl('authSummary').textContent=this.connected?'Terhubung':msg;
-  AIService.checkBackend();
- },
- async init(){
-  const cfg={
-  url: "https://script.google.com/macros/s/AKfycbxdilpZYM_VNVLH_XWu4VxZoK3-n5012mxHuFCGMEVULj1jCyyR5wpp8HLTEfv3Nnfzdw/exec",
-  firebase: {
-    apiKey: "AIzaSyBu6Wki3kpQrV9QUCFETbM8JK-4C7-sV_Q",
-    authDomain: "nara-9c733.firebaseapp.com",
-    projectId: "nara-9c733",
-    appId: "1:684857122692:web:bd357bd3b21a1586da87d1"
-  }
-};
-  this.url=cfg.url;
-  try{
-   const [app,sdk]=await Promise.all([import('https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js'),import('https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js')]);
-   this.sdk=sdk;
-   this.auth=sdk.getAuth(app.initializeApp(cfg.firebase,'nara15'));
-   this.auth.languageCode='id';
-   sdk.onAuthStateChanged(this.auth,user=>this.verify(user),()=>this.show('Muat ulang untuk menyambung ke Google.'));
-  }catch{this.show('Google belum dapat dimuat. Periksa internet dan konfigurasi Firebase, lalu muat ulang.')}
- },
- async verify(user){
-  const id=++this.epoch;
-  this.connected=false;this.model='';
-  if(!user)return this.show('Masuk dengan akun Google kamu.');
-  this.show('Memeriksa akun…');
-  try{
-    const r=await this.request('test',null);
-    if(id!==this.epoch)return;
-    this.connected=true;this.model=r.model;
-    this.show('Terhubung sebagai '+user.email);
-    if(gasEl('gasBox').open){gasEl('gasBox').close();Utils.showToast('AI terhubung. Lanjutkan pencarian atau pembuatan narasi.','success')}
-  }catch(e){if(id===this.epoch)this.show(e.message)}
- },
- async login(){
-  const btn=gasEl('googleIn');btn.disabled=true;
-  try{
-   const provider=new this.sdk.GoogleAuthProvider();
-   provider.setCustomParameters({prompt:'select_account'});
-   const id=this.epoch;
-   await this.sdk.signInWithPopup(this.auth,provider);
-   if(id===this.epoch)await this.verify(this.auth.currentUser);
-  }catch(e){this.show('Login belum selesai. Izinkan pop-up dan periksa domain Firebase. '+(e.code||''))}
-  finally{btn.disabled=false}
- },
- async logout(){
-  try{await this.sdk.signOut(this.auth)}catch{this.show('Gagal keluar. Coba lagi.')}
- },
+ model:'NARA 1.6',connected:true,search:false,
+ url:'https://script.google.com/macros/s/AKfycbxdilpZYM_VNVLH_XWu4VxZoK3-n5012mxHuFCGMEVULj1jCyyR5wpp8HLTEfv3Nnfzdw/exec',
  async request(action,data){
-  const user=this.auth?.currentUser,id=this.epoch;
-  if(!user||(!this.connected&&action!=='test'))throw Error('Periksa Koneksi AI.');
-  let token;
-  try{token=await user.getIdToken()}catch{throw Error('Sesi Google tidak tersedia. Periksa internet atau masuk kembali.')}
-  if(id!==this.epoch||this.auth.currentUser!==user)throw Error('Akun berubah. Coba lagi.');
   const ac=new AbortController(),timer=setTimeout(()=>ac.abort(),action==='generate'?110000:30000);
   let res;
   try{
-   const r=await fetch(this.url,{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,data,token}),signal:ac.signal});
+   const r=await fetch(this.url,{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,data}),signal:ac.signal});
    res=await r.json()
   }catch{throw Error('Periksa internet, URL /exec dan akses deployment Apps Script.')}finally{clearTimeout(timer)}
-  if(id!==this.epoch||this.auth.currentUser!==user)throw Error('Akun berubah. Hasil diabaikan.');
-  if(!res.ok&&res.code==='DENIED'){this.connected=false;this.model='';this.show(res.message)}
+  if(!res.ok&&res.code==='DENIED')throw Error('Apps Script masih meminta login. Terapkan versi baru NaraAI.gs 1.6 pada URL yang sama.');
   if(!res.ok)throw Error(res.message||'Permintaan ditolak.');
   return res
  }
@@ -4804,7 +4732,7 @@ const naraAI={
           setAiBackEl.className = `font-bold px-2 py-0.5 rounded nb-border ${backendConnected ? 'bg-sage' : 'bg-mustard'}`;
         }
         if (setAiCfgEl) {
-          setAiCfgEl.textContent=naraAI.connected?'TERHUBUNG':'BUKA KONEKSI AI';
+          setAiCfgEl.textContent='TANPA LOGIN';
         }
 
         // Tab 02: Employee Database
@@ -5571,9 +5499,7 @@ const naraAI={
       async generateNarrative(){
         const state=AppState.aiGenerationState;
         if(state.isGenerating)return;
-        if(!this.isBackendAvailable()){
- return naraAI.open();
- }
+
         const v=this.validateInput();
         if(!v.valid)return Utils.showToast(v.message,'warning');
         if(gasEl('newsOn').checked&&!newsDesk.selected().length){
@@ -5589,7 +5515,7 @@ const naraAI={
           this.setGenerationStatus(data.enableSmartResearch?'RESEARCHING':'DRAFTING',data.enableSmartResearch?1:2);
           const result=await naraAI.request('generate',data);
           if(doc!==AppState.extractedSptData||!doc.isConfirmed||old!==AppState.generatedNarrative||JSON.stringify(data)!==JSON.stringify(this.buildGenerationPayload()))throw Error('Isian berubah selama proses. Draf tidak ditimpa. Silakan generate ulang.');
-          if((data.direction||data.newsRequired)&&result.newsVersion!==14)throw Error('Perbarui deployment NaraAI.gs ke V1.5 agar arahan diproses.');
+          if((data.direction||data.newsRequired)&&result.newsVersion!==14)throw Error('Perbarui deployment NaraAI.gs ke V1.6 agar arahan diproses.');
           this.handleGenerationResponse(result);gasEl('aiReferencesDetails').open=!!result.references?.length;
         }catch(e){this.handleGenerationError(e)}
         finally{state.isGenerating=false;for(const id of ['btnAiGenerateNarrative','btnAiRegenerateNarrative'])document.getElementById(id).disabled=false;AppController.recalculateProgress()}
@@ -5700,7 +5626,7 @@ const naraAI={
         this.syncGlobalStatusUI();
         this.recalculateProgress();
         connectN();
-        naraAI.init();
+
         PreviewController.fitToWidth();
 
         if (window.lucide) {
