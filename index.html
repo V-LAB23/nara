@@ -445,7 +445,7 @@
   </nav>
 
   <!-- MAIN WORKSPACE (DESKTOP: ~42% LEFT FORM / ~58% RIGHT STICKY PREVIEW) -->
-  <main class="flex-1 max-w-[1600px] w-full mx-auto px-3 sm:px-6 pb-8 pt-2">
+  <div id="accessNote" hidden role="status" style="margin:0 auto 8px;padding:9px 14px;background:#fff5d1;color:#37192b;border-radius:12px;font-size:13px"></div><main class="flex-1 max-w-[1600px] w-full mx-auto px-3 sm:px-6 pb-8 pt-2">
     <div class="flex flex-col lg:flex-row items-start gap-4 sm:gap-5">
 
       <!-- LEFT PANEL: INTERACTIVE FORM & STEP CONTENT (~42%) -->
@@ -1039,7 +1039,22 @@
                         </div>
                       </div>
 
-                      <!-- Smart Research Checkbox -->
+                      <div class="p-3 rounded-[10px] bg-ivory nb-border space-y-2 text-xs">
+ <label for="direction" class="font-extrabold">Arahan untuk Gemini <span class="font-normal">(opsional, tidak dicetak)</span></label>
+ <textarea id="direction" maxlength="1500" rows="3" class="nb-input w-full text-xs" placeholder="Contoh: Cari berita kunjungan Wapres terkait MBG di Batang. Fokus pada hasil pemantauan dan arahan yang disebutkan dalam berita." oninput="newsDesk.instruct()"></textarea>
+ <label class="flex gap-2 items-center font-bold"><input type="checkbox" id="newsOn" onchange="newsDesk.toggle()"> Cari berita terkait sebelum Generate</label>
+ <div id="newsFields" hidden class="space-y-2">
+  <label for="newsKey" class="font-bold">Kata kunci publik</label>
+  <input id="newsKey" maxlength="180" class="nb-input w-full text-xs" placeholder="Contoh: Wapres MBG Batang" oninput="newsDesk.clear()">
+  <label class="flex items-center gap-2"><input type="checkbox" id="newsDates" checked onchange="newsDesk.clear()">Batasi publikasi sekitar tanggal SPT (±7 hari)</label>
+  <div class="flex items-center gap-2"><button type="button" id="newsButton" onclick="newsDesk.find()" class="nb-btn bg-mustard px-3 py-2 font-bold">Cari berita</button><a id="newsManual" target="_blank" rel="noopener noreferrer" class="underline" hidden>Buka Google Berita ↗</a></div>
+  <p class="text-[11px]">Pencarian hanya memakai kata kunci dan rentang tanggal. Jangan sertakan NIP atau data internal.</p>
+  <p role="status" id="newsStatus" class="font-bold"></p>
+  <div id="newsList" class="space-y-2" style="max-height:300px;overflow:auto"></div>
+  <p>Gemini menerima judul, media dan tanggal pilihanmu. Untuk detail isi artikel, salin kutipan ke Catatan Kegiatan di atas.</p>
+ </div>
+</div>
+
                       <div style="display:none" class="p-2.5 rounded-[8px] bg-warmbg nb-border">
                         <label class="flex items-start gap-2 cursor-pointer">
                           <input type="checkbox" id="aiSmartResearchCheckbox" onchange="AIService.handleUiConfigChange()" class="w-4 h-4 mt-0.5 accent-ink shrink-0">
@@ -1054,7 +1069,7 @@
                         <input id="aiActivityConfirmed" type="checkbox" onchange="AIService.handleActivityConfirmation(this.checked)" class="accent-ink mt-0.5">
                         <span>Saya memastikan kegiatan tersebut telah dilaksanakan. <span class="text-ink/65">Jika tidak, AI menyusun draf rencana.</span></span>
                       </label>
-                      <p class="text-[10px] text-ink/70">Generate mengirim maksud, tujuan, tanggal, dan catatan ke Gemini melalui Apps Script. Jangan sertakan NIP, data pribadi atau catatan rahasia.</p>
+                      <p class="text-[10px] text-ink/70">Generate mengirim maksud, tujuan, tanggal, catatan, arahan dan metadata berita pilihan ke Gemini melalui Apps Script. Jangan sertakan NIP, data pribadi atau catatan rahasia.</p>
                       <!-- Generation Action Buttons -->
                       <div class="flex flex-wrap items-center gap-2">
                         <button type="button" id="btnAiGenerateNarrative" onclick="AIService.generateNarrative(false)" class="nb-btn bg-softpink px-3.5 py-2 text-xs font-extrabold inline-flex items-center gap-1.5 flex-1 sm:flex-initial justify-center">
@@ -2178,10 +2193,13 @@ Atur koneksi di tab Hasil. API Key tetap di Apps Script.
   </script>
 <dialog id="gasBox" style="margin:auto;width:min(92vw,520px);padding:24px;border:2px solid #37192b;border-radius:20px;background:#fffaf0">
 <h2 class="font-bold text-lg">Koneksi AI NARA</h2>
-<p class="my-3 text-sm">Gunakan deployment milik Anda. URL tersimpan di browser. Token hanya disimpan untuk sesi tab ini.</p>
+<p class="my-3 text-sm">Pegawai cukup membuka tautan aktivasi dari admin sekali di browser ini. Jangan aktifkan pada profil yang dipakai bersama.</p>
+<details id="adminAI"><summary class="font-bold cursor-pointer">Pengaturan admin</summary>
 <label class="text-sm">URL aplikasi web<input class="nb-input w-full my-2" id="gasUrl" placeholder="https://script.google.com/macros/s/…/exec"></label>
 <label class="text-sm">NARA_TOKEN<input type="password" autocomplete="off" class="nb-input w-full my-2" id="gasToken" placeholder="Token penghubung dari Properti Skrip"></label>
 <p class="text-xs">Jangan masukkan GEMINI_API_KEY. Hapus koneksi setelah memakai komputer bersama.</p>
+<div class="flex gap-2 my-3 text-xs"><button id="gasSave" onclick="naraAI.save()" class="nb-btn bg-sage p-3">Tes &amp; Simpan</button><button id="inviteBtn" class="nb-btn bg-mustard p-3" onclick="makeInvite()">Buat tautan aktivasi</button></div>
+<textarea readonly hidden id="inviteLink" class="nb-input w-full text-xs" onclick="this.select()"></textarea></details>
 <p class="text-sm font-bold my-3" id="gasMsg" role="status"></p>
-<div class="flex flex-wrap gap-2 text-xs"><button id="gasSave" onclick="naraAI.save()" class="nb-btn bg-sage p-3">Tes &amp; Simpan</button><button onclick="naraAI.forget()" class="nb-btn p-3">Hapus koneksi</button><button onclick="document.querySelector('#gasBox').close()" class="nb-btn p-3">Tutup</button></div></dialog>
-<script src="app.js?v=1.2.0"></script></body></html>
+<div class="flex flex-wrap gap-2 text-xs"><button onclick="naraAI.forget()" class="nb-btn p-3">Hapus koneksi</button><button onclick="document.querySelector('#gasBox').close()" class="nb-btn p-3">Tutup</button></div></dialog>
+<script src="app.js?v=1.4.0"></script></body></html>
